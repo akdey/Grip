@@ -1,7 +1,7 @@
 # Graph Report - Grip  (2026-12-02)
 
 ## Corpus Check
-- 214 files · ~173,221 words
+- 214 files · ~173,303 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 30 file(s) not represented in the graph (top: .xml 10, (none) 9, .example 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `141ff33b`
+- Built from commit: `d57d3e00`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -131,14 +131,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `🔐 Security Measures` --references--> `PIISanitizingFormatter`  [INFERRED]
   README.md → Backend/app/core/logging_config.py
-- `query_assistant()` --uses--> `AssistantQueryRequest`  [INFERRED]
-  Backend/app/features/assistant/router.py → Backend/app/features/assistant/schemas.py
-- `NotificationService` --uses--> `LLMService`  [INFERRED]
-  Backend/app/features/notifications/service.py → Backend/app/core/llm.py
-- `NotificationService` --uses--> `AnomalyService`  [INFERRED]
-  Backend/app/features/notifications/service.py → Backend/app/features/anomaly/service.py
-- `NotificationService` --uses--> `User`  [INFERRED]
-  Backend/app/features/notifications/service.py → Backend/app/features/auth/models.py
+- `TransactionService` --uses--> `WealthService`  [INFERRED]
+  Backend/app/features/transactions/service.py → Backend/app/features/wealth/service.py
+- `analyze_sip_date_performance()` --uses--> `WealthService`  [INFERRED]
+  Backend/app/features/wealth/router.py → Backend/app/features/wealth/service.py
+- `auto_detect_portfolio()` --uses--> `WealthService`  [INFERRED]
+  Backend/app/features/wealth/router.py → Backend/app/features/wealth/service.py
+- `batch_map_recurring()` --uses--> `WealthService`  [INFERRED]
+  Backend/app/features/wealth/router.py → Backend/app/features/wealth/service.py
 
 ## Import Cycles
 - None detected.
@@ -474,7 +474,7 @@ Nodes (4): 📧 Email Connection Modes, 🛠️ Environment & Security Configura
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `User` connect `User` to `start_scheduler`, `CreditCardService`, `typing`, `User`, `get_current_user`, `sqlalchemy_ext_asyncio`, `NotificationService`, `GoalService`, `bills/router.py`, `UUID`, `portfolio_statement.py`, `AnomalyService`, `get_spend_trends`, `get_current_user`, `app/main.py`, `sync/service.py`, `wealth/router.py`, `analytics/service.py`, `AsyncSession`, `export_portfolio_statement`, `get_sync_history`, `get_financial_forecast`?**
-  _High betweenness centrality (0.053) - this node is a cross-community bridge._
+  _High betweenness centrality (0.048) - this node is a cross-community bridge._
 - **Are the 95 inferred relationships involving `User` (e.g. with `run_daily_anomaly_scan()` and `run_gmail_sync()`) actually correct?**
   _`User` has 95 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `Grip` to the rest of the system?**
@@ -482,7 +482,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `More.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.0975177304964539 - nodes in this community are weakly interconnected._
 - **Why does `PIISanitizingFormatter` connect `app/main.py` to `🛠️ Environment & Security Configuration`?**
-  _High betweenness centrality (0.036) - this node is a cross-community bridge._
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **Are the 20 inferred relationships involving `WealthService` (e.g. with `TransactionService` and `analyze_sip_date_performance()`) actually correct?**
   _`WealthService` has 20 INFERRED edges - model-reasoned connections that need verification._
 - **Should `CreditCardService` be split into smaller, more focused modules?**

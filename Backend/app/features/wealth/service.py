@@ -1291,12 +1291,19 @@ class WealthService:
         ).where(InvestmentMappingRule.user_id == user_id)
         rules = (await self.db.execute(rules_stmt)).all()
 
+        from sqlalchemy import or_
         stmt = (
             select(Transaction)
             .where(
                 and_(
                     Transaction.user_id == user_id,
-                    Transaction.category.ilike("%invest%")
+                    or_(
+                        Transaction.category.ilike("%invest%"),
+                        and_(
+                            Transaction.category == "Transfer",
+                            Transaction.sub_category.in_(["Broker Wallet Deposit", "Broker Wallet Withdrawal"])
+                        )
+                    )
                 )
             )
             .order_by(desc(Transaction.transaction_date))
@@ -1324,13 +1331,20 @@ class WealthService:
                     suggested_holding_name = h.name
                     break
 
-            # 2. Fallback: Match against active holding names
+            # 2. Fallback: Match against active holding names (or BROKER_CASH for broker transfers)
             if not suggested_holding_id:
-                for name, h in holdings_by_name.items():
-                    if name in search_text:
-                        suggested_holding_id = h.id
-                        suggested_holding_name = h.name
-                        break
+                if t.category == "Transfer" and t.sub_category in ("Broker Wallet Deposit", "Broker Wallet Withdrawal"):
+                    for h in holdings:
+                        if h.asset_type == AssetType.BROKER_CASH:
+                            suggested_holding_id = h.id
+                            suggested_holding_name = h.name
+                            break
+                if not suggested_holding_id:
+                    for name, h in holdings_by_name.items():
+                        if name in search_text:
+                            suggested_holding_id = h.id
+                            suggested_holding_name = h.name
+                            break
                         
             unassigned.append({
                 "id": t.id,
