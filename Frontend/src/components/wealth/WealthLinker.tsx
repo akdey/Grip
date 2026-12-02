@@ -188,7 +188,7 @@ export const WealthLinker: React.FC<WealthLinkerProps> = ({ isOpen, onClose, hol
 
     return (
         <AnimatePresence>
-            <div className="fixed inset-0 z-50 flex justify-center pointer-events-none">
+            <div className="fixed inset-0 z-[1100] flex justify-center pointer-events-none">
                 <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -201,7 +201,7 @@ export const WealthLinker: React.FC<WealthLinkerProps> = ({ isOpen, onClose, hol
                     animate={{ y: 0 }}
                     exit={{ y: '100%' }}
                     transition={{ type: 'spring', damping: 30, stiffness: 300, mass: 0.8 }}
-                    className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-[90vh] bg-page border-t border-border-subtle rounded-t-[3rem] flex flex-col shadow-[0_-20px_100px_rgba(0,0,0,0.5)] overflow-hidden pointer-events-auto"
+                    className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-[90vh] bg-page border-t border-border-subtle rounded-t-[3rem] flex flex-col shadow-[0_-20px_100px_rgba(0,0,0,0.5)] overflow-hidden pointer-events-auto z-[2000]"
                 >
                     {/* Header */}
                     <div className="p-4 sm:p-8 border-b border-border-subtle flex justify-between items-center bg-surface-subtle shrink-0">
@@ -270,7 +270,7 @@ export const WealthLinker: React.FC<WealthLinkerProps> = ({ isOpen, onClose, hol
                                         <div className="animate-spin w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full"></div>
                                     </div>
                                 ) : activeTab === 'RECURRING' && transactions.length > 0 ? (
-                                    <div className="flex-1 overflow-y-auto space-y-3 custom-scrollbar pr-2">
+                                    <div className="flex-1 overflow-y-auto space-y-3 custom-scrollbar pr-1 pb-6">
                                         <p className="text-xs text-text-muted mb-1">
                                             Link your recurring monthly SIPs in 1-click by matching the fixed amount & day of month:
                                         </p>
@@ -346,7 +346,7 @@ export const WealthLinker: React.FC<WealthLinkerProps> = ({ isOpen, onClose, hol
                                         })}
                                     </div>
                                 ) : (
-                                    <div className="flex-1 overflow-y-auto space-y-2.5 custom-scrollbar pr-2">
+                                    <div className="flex-1 overflow-y-auto space-y-2.5 custom-scrollbar pr-1 pb-6">
                                         {transactions.map(txn => (
                                             <div
                                                 key={txn.id}
@@ -354,7 +354,7 @@ export const WealthLinker: React.FC<WealthLinkerProps> = ({ isOpen, onClose, hol
                                             >
                                                 <div 
                                                     onClick={() => { setSelectedTxn(txn); setStep('SELECT_HOLDING'); }}
-                                                    className="cursor-pointer flex-1 min-w-0"
+                                                    className="cursor-pointer flex-1 min-w-0 w-full"
                                                 >
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         <p className="font-semibold text-primary text-sm truncate">{txn.merchant_name || "Investment"}</p>
@@ -374,22 +374,24 @@ export const WealthLinker: React.FC<WealthLinkerProps> = ({ isOpen, onClose, hol
                                                     </div>
                                                 </div>
 
-                                                <div className="flex items-center gap-2.5 sm:gap-3 w-full sm:w-auto justify-between sm:justify-end shrink-0 pt-1 sm:pt-0 border-t border-border-subtle/40 sm:border-t-0">
-                                                    <p className="text-primary font-mono font-bold text-sm">₹{Math.abs(txn.amount).toLocaleString('en-IN')}</p>
+                                                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end pt-2 sm:pt-0 border-t border-border-subtle/40 sm:border-t-0">
+                                                    <p className="text-primary font-mono font-bold text-sm shrink-0">₹{Math.abs(txn.amount).toLocaleString('en-IN')}</p>
                                                     
-                                                    <div className="flex items-center gap-2">
+                                                    <div className="flex flex-wrap items-center gap-2 min-w-0">
                                                         {txn.suggested_holding_id && (
                                                             <button
                                                                 onClick={() => handleLink(txn.suggested_holding_id, txn.id)}
-                                                                className="px-2.5 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold transition-all flex items-center gap-1 active:scale-95 whitespace-nowrap"
+                                                                className="px-2.5 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold transition-all flex items-center gap-1 active:scale-95 min-w-0 max-w-[190px] sm:max-w-xs"
+                                                                title={`Map: ${txn.suggested_holding_name}`}
                                                             >
-                                                                <Check size={12} /> Map: {txn.suggested_holding_name}
+                                                                <Check size={12} className="shrink-0" />
+                                                                <span className="truncate">Map: {txn.suggested_holding_name}</span>
                                                             </button>
                                                         )}
 
                                                         <button
                                                             onClick={() => { setSelectedTxn(txn); setStep('SELECT_HOLDING'); }}
-                                                            className="px-2.5 py-1.5 rounded-lg bg-surface hover:bg-surface-hover border border-border-subtle text-xs text-text-muted hover:text-primary transition-colors whitespace-nowrap"
+                                                            className="px-2.5 py-1.5 rounded-lg bg-surface hover:bg-surface-hover border border-border-subtle text-xs text-text-muted hover:text-primary transition-colors whitespace-nowrap shrink-0"
                                                         >
                                                             Choose Asset →
                                                         </button>
