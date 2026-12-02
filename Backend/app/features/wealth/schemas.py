@@ -139,6 +139,10 @@ class MapTransactionRequest(BaseModel):
     transaction_id: UUID
     holding_id: UUID
     create_rule: bool = True
+    quantity: Optional[float] = Field(None, gt=0)
+    execution_price: Optional[float] = Field(None, gt=0)
+    charges: float = Field(0.0, ge=0)
+    skip_snapshot: bool = False
 
 class UnmapTransactionRequest(BaseModel):
     transaction_id: UUID

@@ -41,10 +41,14 @@ interface RecurringGroup {
 }
 
 export const WealthLinker: React.FC<WealthLinkerProps> = ({ isOpen, onClose, holdings, onLinkSuccess }) => {
-    const [step, setStep] = useState<'SELECT_TXN' | 'SELECT_HOLDING'>('SELECT_TXN');
+    const [step, setStep] = useState<'SELECT_TXN' | 'SELECT_HOLDING' | 'TRADE_DETAILS'>('SELECT_TXN');
     const [activeTab, setActiveTab] = useState<'RECURRING' | 'INDIVIDUAL'>('RECURRING');
     const [transactions, setTransactions] = useState<any[]>([]);
     const [selectedTxn, setSelectedTxn] = useState<any | null>(null);
+    const [tradeTargetHolding, setTradeTargetHolding] = useState<Holding | null>(null);
+    const [tradeQty, setTradeQty] = useState<string>('');
+    const [tradePrice, setTradePrice] = useState<string>('');
+    const [tradeCharges, setTradeCharges] = useState<string>('0');
     const [loading, setLoading] = useState(false);
     const [autoDetecting, setAutoDetecting] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
@@ -144,9 +148,22 @@ export const WealthLinker: React.FC<WealthLinkerProps> = ({ isOpen, onClose, hol
         }
     };
 
-    const handleLink = async (holdingId: string, txnId?: string) => {
-        const targetId = txnId || selectedTxn?.id;
+    const handleLink = async (holdingId: string, txnObj?: any) => {
+        const txn = txnObj || selectedTxn;
+        const targetId = txn?.id;
         if (!targetId) return;
+
+        const targetHolding = holdingsList.find(h => h.id === holdingId);
+        if (targetHolding && ['STOCK', 'ETF'].includes(targetHolding.asset_type)) {
+            setSelectedTxn(txn);
+            setTradeTargetHolding(targetHolding);
+            setTradeQty('');
+            setTradePrice('');
+            setTradeCharges('0');
+            setStep('TRADE_DETAILS');
+            return;
+        }
+
         setLoading(true);
         try {
             await api.post('/wealth/map-transaction', {
@@ -164,6 +181,37 @@ export const WealthLinker: React.FC<WealthLinkerProps> = ({ isOpen, onClose, hol
         } catch (error) {
             console.error("Linking failed", error);
             toast.error("Failed to link transaction");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleTradeLinkSubmit = async (skipSnapshot = false) => {
+        if (!selectedTxn || !tradeTargetHolding) return;
+        if (!skipSnapshot && (!tradeQty || !tradePrice)) {
+            toast.warning("Enter Quantity and Execution Price, or choose Already Logged.");
+            return;
+        }
+        setLoading(true);
+        try {
+            await api.post('/wealth/map-transaction', {
+                transaction_id: selectedTxn.id,
+                holding_id: tradeTargetHolding.id,
+                create_rule: false,
+                quantity: skipSnapshot ? null : parseFloat(tradeQty),
+                execution_price: skipSnapshot ? null : parseFloat(tradePrice),
+                charges: skipSnapshot ? 0 : parseFloat(tradeCharges || '0'),
+                skip_snapshot: skipSnapshot,
+            });
+            toast.success(skipSnapshot ? "Transaction marked as linked" : "Trade recorded & linked");
+            onLinkSuccess();
+            setTransactions(prev => prev.filter(t => t.id !== selectedTxn.id));
+            setStep('SELECT_TXN');
+            setSelectedTxn(null);
+            setTradeTargetHolding(null);
+        } catch (error) {
+            console.error("Trade linking failed", error);
+            toast.error("Failed to link trade");
         } finally {
             setLoading(false);
         }
@@ -380,7 +428,7 @@ export const WealthLinker: React.FC<WealthLinkerProps> = ({ isOpen, onClose, hol
                                                     <div className="flex flex-wrap items-center gap-2 min-w-0">
                                                         {txn.suggested_holding_id && (
                                                             <button
-                                                                onClick={() => handleLink(txn.suggested_holding_id, txn.id)}
+                                                                onClick={() => handleLink(txn.suggested_holding_id, txn)}
                                                                 className="px-2.5 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold transition-all flex items-center gap-1 active:scale-95 min-w-0 max-w-[190px] sm:max-w-xs"
                                                                 title={`Map: ${txn.suggested_holding_name}`}
                                                             >
@@ -408,7 +456,7 @@ export const WealthLinker: React.FC<WealthLinkerProps> = ({ isOpen, onClose, hol
                                     </div>
                                 )}
                             </>
-                        ) : (
+                        ) : step === 'SELECT_HOLDING' ? (
                             <>
                                 <div className="flex items-center justify-between mb-4">
                                     <button
@@ -486,6 +534,95 @@ export const WealthLinker: React.FC<WealthLinkerProps> = ({ isOpen, onClose, hol
                                     )}
                                 </div>
                             </>
+                        ) : (
+                            <div className="flex-1 overflow-y-auto space-y-5 pr-1 pb-6">
+                                <div className="flex items-center justify-between">
+                                    <button
+                                        onClick={() => setStep('SELECT_HOLDING')}
+                                        className="text-xs text-text-muted hover:text-primary transition-colors"
+                                    >
+                                        ← Back to Assets
+                                    </button>
+                                    <div className="px-3 py-1 bg-accent-subtle rounded-full border border-border-subtle">
+                                        <span className="text-xs text-primary font-medium">
+                                            Bank Debit: ₹{Math.abs(selectedTxn?.amount || 0).toLocaleString('en-IN')}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="p-4 rounded-2xl border border-border-subtle bg-surface-subtle">
+                                    <p className="text-xs text-text-muted uppercase font-bold tracking-wider">Linking to {tradeTargetHolding?.asset_type}</p>
+                                    <p className="text-base font-bold text-primary mt-0.5">{tradeTargetHolding?.name}</p>
+                                    <p className="text-[11px] text-text-muted mt-1">
+                                        Enter exact shares & price (ex-brokerage), or mark as Already Logged if you entered this trade in Log Trade.
+                                    </p>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                    <div>
+                                        <label className="text-[11px] font-bold text-text-muted uppercase">Quantity (Shares)</label>
+                                        <input
+                                            type="number"
+                                            step="0.0001"
+                                            min="0.0001"
+                                            value={tradeQty}
+                                            onChange={e => setTradeQty(e.target.value)}
+                                            placeholder="e.g. 199"
+                                            className="w-full mt-1 px-3 py-2.5 rounded-xl bg-surface-subtle border border-border-subtle text-primary text-sm focus:outline-none focus:border-border-default"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="text-[11px] font-bold text-text-muted uppercase">Execution Price (₹)</label>
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            min="0.01"
+                                            value={tradePrice}
+                                            onChange={e => {
+                                                const p = e.target.value;
+                                                setTradePrice(p);
+                                                if (tradeQty && p && selectedTxn?.amount) {
+                                                    const diff = Math.abs(selectedTxn.amount) - (parseFloat(tradeQty) * parseFloat(p));
+                                                    if (diff >= 0) setTradeCharges(diff.toFixed(2));
+                                                }
+                                            }}
+                                            placeholder="e.g. 102.36"
+                                            className="w-full mt-1 px-3 py-2.5 rounded-xl bg-surface-subtle border border-border-subtle text-primary text-sm focus:outline-none focus:border-border-default"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="text-[11px] font-bold text-text-muted uppercase">Brokerage & Charges (₹)</label>
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            value={tradeCharges}
+                                            onChange={e => setTradeCharges(e.target.value)}
+                                            placeholder="e.g. 27.37"
+                                            className="w-full mt-1 px-3 py-2.5 rounded-xl bg-surface-subtle border border-border-subtle text-primary text-sm focus:outline-none focus:border-border-default"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                                    <button
+                                        type="button"
+                                        disabled={loading}
+                                        onClick={() => handleTradeLinkSubmit(false)}
+                                        className="flex-1 py-3 rounded-xl bg-white text-black font-bold text-xs hover:bg-neutral-200 transition-all disabled:opacity-50"
+                                    >
+                                        {loading ? 'Linking...' : 'Record Trade & Link'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={loading}
+                                        onClick={() => handleTradeLinkSubmit(true)}
+                                        className="sm:w-auto px-5 py-3 rounded-xl bg-surface-pill hover:bg-surface-hover text-text-secondary hover:text-primary border border-border-subtle font-semibold text-xs transition-all disabled:opacity-50"
+                                    >
+                                        Already Logged (Mark Linked)
+                                    </button>
+                                </div>
+                            </div>
                         )}
 
                     </div>

@@ -1073,7 +1073,16 @@ class WealthService:
         await self.db.commit()
         return True
 
-    async def map_transaction(self, transaction_id: uuid.UUID, holding_id: uuid.UUID, create_rule: bool) -> bool:
+    async def map_transaction(
+        self,
+        transaction_id: uuid.UUID,
+        holding_id: uuid.UUID,
+        create_rule: bool,
+        quantity: Optional[float] = None,
+        execution_price: Optional[float] = None,
+        charges: float = 0.0,
+        skip_snapshot: bool = False,
+    ) -> bool:
         transaction = await self.db.get(Transaction, transaction_id)
         if not transaction:
             raise ValueError("Transaction not found")
@@ -1082,7 +1091,23 @@ class WealthService:
         if not holding:
             raise ValueError("Holding not found")
             
-        await self.add_transaction_to_holding(transaction, holding_id)
+        if skip_snapshot:
+            pass
+        elif quantity is not None and execution_price is not None:
+            await self.record_trade(
+                transaction.user_id,
+                holding_id,
+                schemas.TradeCreateRequest(
+                    side=schemas.TradeSide.BUY,
+                    trade_date=transaction.transaction_date or date.today(),
+                    quantity=quantity,
+                    execution_price=execution_price,
+                    charges=charges,
+                    notes=transaction.remarks,
+                ),
+            )
+        else:
+            await self.add_transaction_to_holding(transaction, holding_id)
         
         # Save mapping in dedicated investment_transaction_mappings table (no tags!)
         mapping_stmt = select(InvestmentTransactionMapping).where(

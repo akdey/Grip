@@ -117,7 +117,15 @@ async def map_transaction(
     service: WealthService = Depends()
 ):
     try:
-        await service.map_transaction(payload.transaction_id, payload.holding_id, payload.create_rule)
+        await service.map_transaction(
+            payload.transaction_id,
+            payload.holding_id,
+            payload.create_rule,
+            quantity=payload.quantity,
+            execution_price=payload.execution_price,
+            charges=payload.charges,
+            skip_snapshot=payload.skip_snapshot,
+        )
         return {"status": "success"}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
