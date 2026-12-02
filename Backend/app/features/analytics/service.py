@@ -551,6 +551,7 @@ class AnalyticsService:
         is_liquid = Transaction.account_type.in_([AccountType.SAVINGS, AccountType.CASH])
         is_cc = Transaction.account_type == AccountType.CREDIT_CARD
         is_cc_payment = func.lower(Transaction.sub_category) == "credit card payment"
+        is_transfer = Transaction.category == "Transfer"
         is_investment = (Transaction.category == "Investment") | Transaction.category.in_(
             select(Category.name).where(Category.type == "INVESTMENT")
         )
@@ -558,15 +559,15 @@ class AnalyticsService:
         is_inflow = (Transaction.category == "Income") | (Transaction.amount > 0)
 
         liquid_inflows_case = case(
-            ((is_liquid & is_inflow & ~is_cc_payment), Transaction.amount),
+            ((is_liquid & is_inflow & ~is_cc_payment & ~is_transfer), Transaction.amount),
             else_=0
         )
         direct_expense_case = case(
-            ((is_liquid & (Transaction.category != "Income") & ~is_investment & ~is_cc_payment & is_outflow), func.abs(Transaction.amount)),
+            ((is_liquid & (Transaction.category != "Income") & ~is_investment & ~is_cc_payment & ~is_transfer & is_outflow), func.abs(Transaction.amount)),
             else_=0
         )
         credit_expense_case = case(
-            ((is_cc & (Transaction.category != "Income") & ~is_investment & ~is_cc_payment & is_outflow), func.abs(Transaction.amount)),
+            ((is_cc & (Transaction.category != "Income") & ~is_investment & ~is_cc_payment & ~is_transfer & is_outflow), func.abs(Transaction.amount)),
             else_=0
         )
         debt_transfer_case = case(
@@ -578,7 +579,7 @@ class AnalyticsService:
             else_=0
         )
         unsettled_credit_case = case(
-            ((is_cc & (Transaction.category != "Income") & ~is_investment & ~is_cc_payment & is_outflow & (Transaction.is_settled == False)), func.abs(Transaction.amount)),
+            ((is_cc & (Transaction.category != "Income") & ~is_investment & ~is_cc_payment & ~is_transfer & is_outflow & (Transaction.is_settled == False)), func.abs(Transaction.amount)),
             else_=0
         )
 

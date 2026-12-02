@@ -9,6 +9,8 @@ class AssetType(str, Enum):
     SIP = "SIP"
     MUTUAL_FUND = "MUTUAL_FUND"
     STOCK = "STOCK"
+    ETF = "ETF"
+    BROKER_CASH = "BROKER_CASH"
     FD = "FD"
     RD = "RD"
     PF = "PF"
@@ -88,6 +90,7 @@ class InvestmentSnapshotOut(InvestmentSnapshotBase):
     is_projected: bool = False
     is_sip: bool = False
     sip_amount: Optional[float] = None
+    extra_data: Optional[dict] = None
 
     class Config:
         from_attributes = True
@@ -268,3 +271,43 @@ class SimulateInvestmentResponse(BaseModel):
     # Extra check
     notes: Optional[str] = None
     monthly_breakdown: Optional[List[MonthlySimulationPoint]] = None
+
+
+# --- Trade & Broker Wallet Schemas ---
+
+class TradeSide(str, Enum):
+    BUY = "BUY"
+    SELL = "SELL"
+
+
+class TradeCreateRequest(BaseModel):
+    side: TradeSide
+    trade_date: date
+    quantity: float = Field(..., gt=0)
+    execution_price: float = Field(..., gt=0)
+    charges: float = Field(0.0, ge=0)
+    wallet_holding_id: Optional[UUID] = None
+    notes: Optional[str] = None
+
+
+class TradeResponse(BaseModel):
+    holding: InvestmentHoldingOut
+    snapshot: InvestmentSnapshotOut
+    realized_pnl: Optional[float] = None
+    wallet_balance: Optional[float] = None
+
+
+class WalletTransferRequest(BaseModel):
+    transaction_id: UUID
+    wallet_holding_id: UUID
+
+
+class WalletTransferResponse(BaseModel):
+    wallet_holding: InvestmentHoldingOut
+    delta: float
+
+
+class SyncPricesResponse(BaseModel):
+    updated_count: int
+    failed_count: int
+    message: str

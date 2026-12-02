@@ -12,11 +12,12 @@ interface HoldingDetailsModalProps {
     isOpen: boolean;
     onClose: () => void;
     holding: any;
+    wallets?: any[];
     onUpdated?: () => void;
 }
 
-export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen, onClose, holding, onUpdated }) => {
-    const [activeTab, setActiveTab] = useState<'performance' | 'history' | 'sip-analysis'>('performance');
+export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen, onClose, holding, wallets = [], onUpdated }) => {
+    const [activeTab, setActiveTab] = useState<'performance' | 'history' | 'trade' | 'sip-analysis'>('performance');
     const [currentHolding, setCurrentHolding] = useState<any>(holding);
     const [history, setHistory] = useState<any[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
@@ -113,8 +114,58 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
     if (!currentHolding) return null;
 
     const isFixedIncome = ['FD', 'RD', 'FIXED_DEPOSIT', 'RECURRING_DEPOSIT'].includes(currentHolding?.asset_type?.toUpperCase());
-    const isMarketLinked = ['MUTUAL_FUND', 'STOCK', 'SIP', 'GOLD'].includes(currentHolding?.asset_type?.toUpperCase());
+    const isMarketLinked = ['MUTUAL_FUND', 'STOCK', 'ETF', 'SIP', 'GOLD'].includes(currentHolding?.asset_type?.toUpperCase());
+    const isStockOrEtf = ['STOCK', 'ETF'].includes(currentHolding?.asset_type?.toUpperCase());
     const hasSIPData = currentHolding.snapshots?.some((s: any) => s.is_sip);
+
+    // Trade form state for STOCK / ETF
+    const [tradeSide, setTradeSide] = useState<'BUY' | 'SELL'>('BUY');
+    const [tradeDate, setTradeDate] = useState<string>(new Date().toISOString().split('T')[0]);
+    const [tradeQty, setTradeQty] = useState<string>('');
+    const [tradePrice, setTradePrice] = useState<string>('');
+    const [tradeCharges, setTradeCharges] = useState<string>('0');
+    const [tradeWalletId, setTradeWalletId] = useState<string>('');
+    const [tradeNotes, setTradeNotes] = useState<string>('');
+    const [submittingTrade, setSubmittingTrade] = useState(false);
+
+    const handleRecordTrade = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!tradeQty || !tradePrice) return;
+        setSubmittingTrade(true);
+        haptics.impact('medium');
+        try {
+            const res = await api.post(`/wealth/holdings/${currentHolding.id}/trade`, {
+                side: tradeSide,
+                trade_date: tradeDate,
+                quantity: parseFloat(tradeQty),
+                execution_price: parseFloat(tradePrice),
+                charges: parseFloat(tradeCharges || '0'),
+                wallet_holding_id: tradeWalletId || null,
+                notes: tradeNotes.trim() || null,
+            });
+            setCurrentHolding(res.data.holding);
+            await fetchHistory(currentHolding.id);
+            onUpdated?.();
+            setTradeQty('');
+            setTradePrice('');
+            setTradeCharges('0');
+            setTradeNotes('');
+            haptics.notification('success');
+            if (tradeSide === 'SELL' && res.data.realized_pnl !== null && res.data.realized_pnl !== undefined) {
+                const pnl = res.data.realized_pnl;
+                toast.success(`Sold! Realized ${pnl >= 0 ? 'Profit' : 'Loss'}: ${formatCurrency(pnl)}`);
+            } else {
+                toast.success(`${tradeSide} trade recorded`);
+            }
+            setActiveTab('performance');
+        } catch (err: any) {
+            console.error('Failed to record trade', err);
+            haptics.notification('error');
+            toast.error(err?.response?.data?.detail || 'Failed to record trade');
+        } finally {
+            setSubmittingTrade(false);
+        }
+    };
 
     const formatCurrency = (val: number) =>
         new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(val);
@@ -469,6 +520,27 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
                                             </span>
                                         )}
                                     </button>
+
+                                    {isStockOrEtf && (
+                                        <button
+                                            onClick={() => {
+                                                haptics.selection();
+                                                setActiveTab('trade');
+                                            }}
+                                            className={`relative flex-1 py-2 px-1 sm:px-3 rounded-xl text-xs font-semibold transition-all text-center select-none ${
+                                                activeTab === 'trade' ? 'text-primary font-bold' : 'text-text-muted hover:text-primary'
+                                            }`}
+                                        >
+                                            {activeTab === 'trade' && (
+                                                <motion.div
+                                                    layoutId="holdingActiveTab"
+                                                    className="absolute inset-0 bg-surface rounded-xl border border-border-subtle shadow-xs z-0"
+                                                    transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                                                />
+                                            )}
+                                            <span className="relative z-10 truncate">Log Trade</span>
+                                        </button>
+                                    )}
 
                                     {hasSIPData && (
                                         <button
@@ -947,6 +1019,120 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
                                             )}
                                         </div>
                                     </div>
+                                ) : activeTab === 'trade' ? (
+                                    <form onSubmit={handleRecordTrade} className="max-w-xl mx-auto space-y-4">
+                                        <div className="grid grid-cols-2 gap-2 p-1 bg-surface-pill rounded-xl border border-border-subtle">
+                                            {(['BUY', 'SELL'] as const).map(side => (
+                                                <button
+                                                    key={side}
+                                                    type="button"
+                                                    onClick={() => setTradeSide(side)}
+                                                    className={`py-2 rounded-lg text-xs font-bold transition-all ${
+                                                        tradeSide === side
+                                                            ? side === 'BUY'
+                                                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                                                                : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                                                            : 'text-text-muted hover:text-primary'
+                                                    }`}
+                                                >
+                                                    {side}
+                                                </button>
+                                            ))}
+                                        </div>
+
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label className="text-[11px] font-bold text-text-muted uppercase">Trade Date</label>
+                                                <input
+                                                    type="date"
+                                                    required
+                                                    value={tradeDate}
+                                                    onChange={e => setTradeDate(e.target.value)}
+                                                    className="w-full mt-1 px-3 py-2.5 rounded-xl bg-surface-subtle border border-border-subtle text-primary text-sm focus:outline-none focus:border-border-default"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="text-[11px] font-bold text-text-muted uppercase">Quantity (Shares)</label>
+                                                <input
+                                                    type="number"
+                                                    step="0.0001"
+                                                    min="0.0001"
+                                                    required
+                                                    value={tradeQty}
+                                                    onChange={e => setTradeQty(e.target.value)}
+                                                    placeholder="e.g. 10"
+                                                    className="w-full mt-1 px-3 py-2.5 rounded-xl bg-surface-subtle border border-border-subtle text-primary text-sm focus:outline-none focus:border-border-default"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label className="text-[11px] font-bold text-text-muted uppercase">Execution Price (₹)</label>
+                                                <input
+                                                    type="number"
+                                                    step="0.01"
+                                                    min="0.01"
+                                                    required
+                                                    value={tradePrice}
+                                                    onChange={e => setTradePrice(e.target.value)}
+                                                    placeholder="e.g. 1000.00"
+                                                    className="w-full mt-1 px-3 py-2.5 rounded-xl bg-surface-subtle border border-border-subtle text-primary text-sm focus:outline-none focus:border-border-default"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="text-[11px] font-bold text-text-muted uppercase">Brokerage & Charges (₹)</label>
+                                                <input
+                                                    type="number"
+                                                    step="0.01"
+                                                    min="0"
+                                                    value={tradeCharges}
+                                                    onChange={e => setTradeCharges(e.target.value)}
+                                                    placeholder="e.g. 50.00"
+                                                    className="w-full mt-1 px-3 py-2.5 rounded-xl bg-surface-subtle border border-border-subtle text-primary text-sm focus:outline-none focus:border-border-default"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {wallets.length > 0 && (
+                                            <div>
+                                                <label className="text-[11px] font-bold text-text-muted uppercase">
+                                                    {tradeSide === 'BUY' ? 'Deduct from Broker Wallet' : 'Credit to Broker Wallet'} (Optional)
+                                                </label>
+                                                <select
+                                                    value={tradeWalletId}
+                                                    onChange={e => setTradeWalletId(e.target.value)}
+                                                    className="w-full mt-1 px-3 py-2.5 rounded-xl bg-surface-subtle border border-border-subtle text-primary text-sm focus:outline-none focus:border-border-default"
+                                                >
+                                                    <option value="">None (Track asset only)</option>
+                                                    {wallets.map((w: any) => (
+                                                        <option key={w.id} value={w.id}>
+                                                            {w.name} ({formatCurrency(w.current_value)})
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                        )}
+
+                                        <div>
+                                            <label className="text-[11px] font-bold text-text-muted uppercase">Notes (Optional)</label>
+                                            <input
+                                                type="text"
+                                                value={tradeNotes}
+                                                onChange={e => setTradeNotes(e.target.value)}
+                                                placeholder="e.g. Groww delivery order"
+                                                className="w-full mt-1 px-3 py-2.5 rounded-xl bg-surface-subtle border border-border-subtle text-primary text-sm focus:outline-none focus:border-border-default"
+                                            />
+                                        </div>
+
+                                        <button
+                                            type="submit"
+                                            disabled={submittingTrade}
+                                            className="w-full py-3 rounded-xl bg-white text-black font-bold text-sm hover:bg-neutral-200 transition-all disabled:opacity-50"
+                                        >
+                                            {submittingTrade ? 'Recording...' : `Record ${tradeSide} Trade`}
+                                        </button>
+                                    </form>
                                 ) : (
                                     <SIPDateAnalysis holdingId={holding.id} />
                                 )}

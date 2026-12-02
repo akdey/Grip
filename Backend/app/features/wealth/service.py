@@ -151,7 +151,7 @@ class WealthService:
         latest_nav = None
         if snapshots and snapshots[-1].price_per_unit > 0:
             latest_nav = snapshots[-1].price_per_unit
-        elif holding.asset_type in [AssetType.MUTUAL_FUND, AssetType.STOCK, AssetType.SIP]:
+        elif holding.asset_type in [AssetType.MUTUAL_FUND, AssetType.STOCK, AssetType.ETF, AssetType.SIP]:
             try:
                 latest_nav = await self.get_asset_price(holding, date.today())
             except Exception:
@@ -511,8 +511,8 @@ class WealthService:
              raise ValueError("No current stock price data")
 
     async def get_asset_price(self, holding: InvestmentHolding, target_date: Optional[date] = None) -> float:
-        if holding.asset_type in [AssetType.FD, AssetType.RD, AssetType.PF, AssetType.GRATUITY, AssetType.PLI, AssetType.APY, AssetType.OTHER]:
-            # Fixed income / Government / Computed logic
+        if holding.asset_type in [AssetType.FD, AssetType.RD, AssetType.PF, AssetType.GRATUITY, AssetType.PLI, AssetType.APY, AssetType.BROKER_CASH, AssetType.OTHER]:
+            # Fixed income / Government / Broker cash logic
             return 1.0 
 
         if not holding.ticker_symbol:
@@ -593,7 +593,7 @@ class WealthService:
 
         is_fixed_income = holding.asset_type in [
             AssetType.FD, AssetType.RD, AssetType.PF,
-            AssetType.GRATUITY, AssetType.PLI, AssetType.APY, AssetType.OTHER
+            AssetType.GRATUITY, AssetType.PLI, AssetType.APY, AssetType.BROKER_CASH, AssetType.OTHER
         ]
 
         if is_fixed_income:
@@ -700,6 +700,19 @@ class WealthService:
         )
         snapshots = (await self.db.execute(snapshots_stmt)).scalars().all()
         if not snapshots:
+            return
+
+        if holding.asset_type == AssetType.BROKER_CASH:
+            running_cash = 0.0
+            for snap in snapshots:
+                running_cash += float(snap.amount_invested_delta or 0.0)
+                snap.price_per_unit = 1.0
+                snap.units_held = running_cash
+                snap.total_value = running_cash
+            holding.current_value = round(running_cash, 2)
+            holding.total_invested = round(running_cash, 2)
+            holding.xirr = 0.0
+            holding.last_updated_at = datetime.now()
             return
 
         is_fixed_income = holding.asset_type in [
@@ -818,31 +831,44 @@ class WealthService:
                 holding.last_updated_at = datetime.now()
 
         else:
-            # --- MARKET-LINKED ASSETS (MUTUAL_FUND, STOCK, GOLD, SIP) ---
+            # --- MARKET-LINKED ASSETS (MUTUAL_FUND, STOCK, ETF, GOLD, SIP) ---
             running_units = 0.0
-            total_invested = 0.0
+            cost_basis = 0.0
 
             for snap in snapshots:
                 if snap.price_per_unit <= 0:
                     snap.price_per_unit = 1.0
 
-                day_units = float(snap.amount_invested_delta) / float(snap.price_per_unit)
-                running_units += day_units
-                total_invested += float(snap.amount_invested_delta)
+                extra = snap.extra_data or {}
+                if "quantity" in extra and extra["quantity"] is not None:
+                    qty = float(extra["quantity"])
+                    side = extra.get("side", "BUY")
+                    if side == "SELL":
+                        sell_qty = min(qty, running_units) if running_units > 0 else qty
+                        avg_cost = (cost_basis / running_units) if running_units > 0 else 0.0
+                        cost_basis = max(0.0, cost_basis - (sell_qty * avg_cost))
+                        running_units = max(0.0, running_units - sell_qty)
+                    else:
+                        running_units += qty
+                        cost_basis += float(snap.amount_invested_delta or 0.0)
+                else:
+                    day_units = float(snap.amount_invested_delta) / float(snap.price_per_unit)
+                    running_units += day_units
+                    cost_basis += float(snap.amount_invested_delta)
 
                 snap.units_held = running_units
                 snap.total_value = snap.units_held * float(snap.price_per_unit)
 
-            holding.current_value = snapshots[-1].total_value
-            holding.total_invested = total_invested
+            holding.current_value = round(snapshots[-1].total_value, 2)
+            holding.total_invested = round(cost_basis, 2)
             holding.last_updated_at = datetime.now()
             holding.xirr = self.calculate_xirr(snapshots)
 
     def calculate_xirr(self, snapshots: List[InvestmentSnapshot]) -> float:
         """
         Calculate XIRR based on input flows + current value.
-        Flows: (Date, -amount_invested_delta)
-        Terminal: (Last Date, +total_value)
+        Flows: (Date, -outflow) for buys (including charges), +inflow for sells (net of charges).
+        Terminal: (Last Date, +total_value) if remaining units > 0.
         """
         if not snapshots:
             return 0.0
@@ -851,18 +877,23 @@ class WealthService:
         amounts = []
         
         for s in snapshots:
-            if abs(s.amount_invested_delta) > 0.01:
+            extra = s.extra_data or {}
+            charges = float(extra.get("charges", 0.0) or 0.0)
+            side = extra.get("side")
+
+            if side == "SELL" or s.amount_invested_delta < -0.01:
+                net_inflow = float(extra["net_proceeds"]) if "net_proceeds" in extra else (abs(float(s.amount_invested_delta)) - charges)
                 dates.append(s.captured_at)
-                # In XIRR:
-                # Outflow (Investment) is negative.
-                # Here amount_invested_delta is +ve for investment.
-                # So we flip sign => -s.amount_invested_delta
-                amounts.append(-s.amount_invested_delta)
+                amounts.append(net_inflow)
+            elif s.amount_invested_delta > 0.01:
+                dates.append(s.captured_at)
+                amounts.append(-(float(s.amount_invested_delta) + charges))
         
-        # Terminal Value
+        # Terminal Value (only if user still holds units)
         last_snap = snapshots[-1]
-        dates.append(last_snap.captured_at)
-        amounts.append(last_snap.total_value) # Positive inflow if we sold it all today
+        if last_snap.total_value > 0.01:
+            dates.append(last_snap.captured_at)
+            amounts.append(last_snap.total_value)
         
         if len(amounts) < 2:
             return 0.0
@@ -2251,4 +2282,198 @@ class WealthService:
             return holding.ticker_symbol
             
         return None
+
+    # --- Trade Execution (Stocks / ETFs) & Broker Wallet ---
+
+    async def record_trade(
+        self,
+        user_id: uuid.UUID,
+        holding_id: uuid.UUID,
+        req: schemas.TradeCreateRequest,
+    ) -> schemas.TradeResponse:
+        """Record an exact Stock/ETF BUY or SELL trade and optionally update a BROKER_CASH wallet."""
+        holding = await self.db.get(InvestmentHolding, holding_id)
+        if not holding or holding.user_id != user_id:
+            raise ValueError("Holding not found")
+
+        # Determine current units held from latest snapshot
+        latest_snap_stmt = (
+            select(InvestmentSnapshot)
+            .where(InvestmentSnapshot.holding_id == holding_id)
+            .order_by(desc(InvestmentSnapshot.captured_at), desc(InvestmentSnapshot.id))
+            .limit(1)
+        )
+        latest_snap = (await self.db.execute(latest_snap_stmt)).scalar_one_or_none()
+        current_units = float(latest_snap.units_held) if latest_snap else 0.0
+
+        gross_amount = round(req.quantity * req.execution_price, 2)
+        realized_pnl: Optional[float] = None
+        wallet_balance: Optional[float] = None
+
+        if req.side == schemas.TradeSide.BUY:
+            amount_delta = gross_amount
+            wallet_delta = -round(gross_amount + req.charges, 2)
+            new_units = current_units + req.quantity
+            extra = {
+                "side": "BUY",
+                "quantity": req.quantity,
+                "execution_price": req.execution_price,
+                "charges": req.charges,
+                "notes": req.notes,
+            }
+        else:
+            if current_units + 1e-6 < req.quantity:
+                raise ValueError(f"Insufficient units to sell: held {current_units:.4f}, requested {req.quantity:.4f}")
+            net_proceeds = round(gross_amount - req.charges, 2)
+            avg_cost = (holding.total_invested / current_units) if current_units > 0 else 0.0
+            realized_pnl = round(net_proceeds - (req.quantity * avg_cost), 2)
+            amount_delta = -gross_amount
+            wallet_delta = net_proceeds
+            new_units = max(0.0, current_units - req.quantity)
+            extra = {
+                "side": "SELL",
+                "quantity": req.quantity,
+                "execution_price": req.execution_price,
+                "charges": req.charges,
+                "net_proceeds": net_proceeds,
+                "realized_pnl": realized_pnl,
+                "notes": req.notes,
+            }
+
+        snap = InvestmentSnapshot(
+            id=uuid.uuid4(),
+            holding_id=holding_id,
+            user_id=user_id,
+            captured_at=req.trade_date,
+            units_held=new_units,
+            price_per_unit=req.execution_price,
+            total_value=round(new_units * req.execution_price, 2),
+            amount_invested_delta=amount_delta,
+            is_sip=False,
+            extra_data=extra,
+        )
+        self.db.add(snap)
+
+        if req.wallet_holding_id:
+            wallet = await self.db.get(InvestmentHolding, req.wallet_holding_id)
+            if not wallet or wallet.user_id != user_id or wallet.asset_type != AssetType.BROKER_CASH:
+                raise ValueError("Invalid broker wallet holding")
+            wallet_snap = InvestmentSnapshot(
+                id=uuid.uuid4(),
+                holding_id=wallet.id,
+                user_id=user_id,
+                captured_at=req.trade_date,
+                units_held=wallet_delta,
+                price_per_unit=1.0,
+                total_value=wallet_delta,
+                amount_invested_delta=wallet_delta,
+                extra_data={"trade_holding_id": str(holding_id), "side": req.side.value},
+            )
+            self.db.add(wallet_snap)
+            await self.db.flush()
+            await self.recalculate_holding_history(wallet.id)
+            wallet_balance = wallet.current_value
+
+        await self.db.flush()
+        await self.recalculate_holding_history(holding_id)
+        await self.db.commit()
+        await self.db.refresh(holding)
+        await self.db.refresh(snap)
+
+        return schemas.TradeResponse(
+            holding=holding,
+            snapshot=snap,
+            realized_pnl=realized_pnl,
+            wallet_balance=wallet_balance,
+        )
+
+    async def link_wallet_transfer(
+        self,
+        user_id: uuid.UUID,
+        req: schemas.WalletTransferRequest,
+    ) -> schemas.WalletTransferResponse:
+        """Link a bank Transfer transaction (deposit or withdrawal/refund) to a BROKER_CASH holding."""
+        txn = await self.db.get(Transaction, req.transaction_id)
+        if not txn or txn.user_id != user_id:
+            raise ValueError("Transaction not found")
+
+        wallet = await self.db.get(InvestmentHolding, req.wallet_holding_id)
+        if not wallet or wallet.user_id != user_id or wallet.asset_type != AssetType.BROKER_CASH:
+            raise ValueError("Invalid broker wallet holding")
+
+        existing_map = await self.db.get(InvestmentTransactionMapping, txn.id)
+        if existing_map:
+            raise ValueError("Transaction is already mapped")
+
+        # Bank debit (amount < 0) => +delta into wallet; Bank credit (amount > 0) => -delta out of wallet
+        delta = float(-txn.amount)
+        txn_date = txn.transaction_date or date.today()
+
+        mapping = InvestmentTransactionMapping(
+            transaction_id=txn.id,
+            holding_id=wallet.id,
+            user_id=user_id,
+        )
+        self.db.add(mapping)
+
+        snap = InvestmentSnapshot(
+            id=uuid.uuid4(),
+            holding_id=wallet.id,
+            user_id=user_id,
+            captured_at=txn_date,
+            units_held=delta,
+            price_per_unit=1.0,
+            total_value=delta,
+            amount_invested_delta=delta,
+            extra_data={"source": "BANK_TRANSFER", "transaction_id": str(txn.id)},
+        )
+        self.db.add(snap)
+        await self.db.flush()
+        await self.recalculate_holding_history(wallet.id)
+        await self.db.commit()
+        await self.db.refresh(wallet)
+
+        return schemas.WalletTransferResponse(wallet_holding=wallet, delta=delta)
+
+    async def sync_user_prices(self, user_id: uuid.UUID) -> schemas.SyncPricesResponse:
+        """Refresh current_value for all market-linked holdings using latest MFAPI / YFINANCE prices."""
+        stmt = select(InvestmentHolding).where(
+            InvestmentHolding.user_id == user_id,
+            InvestmentHolding.api_source.in_(["MFAPI", "YFINANCE"]),
+            InvestmentHolding.ticker_symbol.isnot(None),
+        )
+        holdings = (await self.db.execute(stmt)).scalars().all()
+
+        updated = 0
+        failed = 0
+        for h in holdings:
+            try:
+                latest_snap_stmt = (
+                    select(InvestmentSnapshot)
+                    .where(InvestmentSnapshot.holding_id == h.id)
+                    .order_by(desc(InvestmentSnapshot.captured_at), desc(InvestmentSnapshot.id))
+                    .limit(1)
+                )
+                latest_snap = (await self.db.execute(latest_snap_stmt)).scalar_one_or_none()
+                units = float(latest_snap.units_held) if latest_snap else 0.0
+                if units <= 0:
+                    h.current_value = 0.0
+                    h.last_updated_at = datetime.now()
+                    updated += 1
+                    continue
+
+                latest_price = await self.get_asset_price(h, None)
+                h.current_value = round(units * latest_price, 2)
+                h.last_updated_at = datetime.now()
+                updated += 1
+            except Exception as e:
+                logger.warning(f"Failed to sync price for {h.name} ({h.ticker_symbol}): {e}")
+                failed += 1
+
+        await self.db.commit()
+        return schemas.SyncPricesResponse(
+            updated_count=updated,
+            failed_count=failed,
+            message=f"Updated {updated} holdings" + (f" ({failed} failed)" if failed else ""),
+        )
 

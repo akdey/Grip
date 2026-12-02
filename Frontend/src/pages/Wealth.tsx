@@ -164,18 +164,20 @@ const Wealth: React.FC = () => {
 
     // Group holdings into clean asset classes
     const groupedHoldings = useMemo(() => {
-        const stocks = filteredHoldings.filter(h => h.asset_type === 'STOCK');
+        const stocks = filteredHoldings.filter(h => ['STOCK', 'ETF'].includes(h.asset_type));
+        const brokerCash = filteredHoldings.filter(h => h.asset_type === 'BROKER_CASH');
         const mutualFunds = filteredHoldings.filter(h => ['MUTUAL_FUND', 'SIP'].includes(h.asset_type));
         const recurringDeposits = filteredHoldings.filter(h => h.asset_type === 'RD');
         const fixedDeposits = filteredHoldings.filter(h => h.asset_type === 'FD');
         const govtPensions = filteredHoldings.filter(h => ['APY', 'PLI', 'PF', 'GRATUITY'].includes(h.asset_type));
         const goldAndOther = filteredHoldings.filter(h =>
             ['GOLD', 'REAL_ESTATE', 'OTHER'].includes(h.asset_type) ||
-            !['MUTUAL_FUND', 'SIP', 'STOCK', 'RD', 'FD', 'APY', 'PLI', 'PF', 'GRATUITY'].includes(h.asset_type)
+            !['MUTUAL_FUND', 'SIP', 'STOCK', 'ETF', 'BROKER_CASH', 'RD', 'FD', 'APY', 'PLI', 'PF', 'GRATUITY'].includes(h.asset_type)
         );
 
         return {
             stocks,
+            brokerCash,
             mutualFunds,
             recurringDeposits,
             fixedDeposits,
@@ -295,12 +297,19 @@ const Wealth: React.FC = () => {
                             <span>Lab</span>
                         </button>
 
-                        {/* Refresh */}
+                        {/* Refresh & Sync Prices */}
                         <button
-                            onClick={fetchHoldingsAndUnassigned}
+                            onClick={async () => {
+                                setLoading(true);
+                                try {
+                                    await api.get('/wealth/sync-prices').catch(() => {});
+                                } finally {
+                                    fetchHoldingsAndUnassigned();
+                                }
+                            }}
                             className="w-9 h-9 rounded-xl bg-surface-pill hover:bg-surface-hover text-text-muted hover:text-primary transition-all border border-border-subtle flex items-center justify-center active:scale-95"
                             aria-label="Refresh wealth data"
-                            title="Refresh Data"
+                            title="Refresh & Sync Live Prices"
                         >
                             <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
                         </button>
@@ -587,14 +596,28 @@ const Wealth: React.FC = () => {
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                        {/* 1. Direct Stocks */}
+                        {/* 1. Direct Stocks & ETFs */}
                         {(selectedClassFilter === 'ALL' || selectedClassFilter === 'STOCK') && groupedHoldings.stocks.length > 0 && (
                             <WealthCategoryCard
-                                title="Direct Stocks & Equities"
+                                title="Stocks & ETFs"
                                 type="STOCK"
                                 icon={<TrendingUp size={18} className="text-primary" />}
                                 holdings={groupedHoldings.stocks}
                                 portfolioShare={totalWealth > 0 ? (groupedHoldings.stocks.reduce((s, h) => s + h.current_value, 0) / totalWealth) * 100 : 0}
+                                showSensitive={showSensitive}
+                                onHoldingClick={fetchHoldingDetails}
+                                loadingHoldingId={loadingHoldingId}
+                            />
+                        )}
+
+                        {/* 1b. Broker Cash / Liquidity */}
+                        {selectedClassFilter === 'ALL' && groupedHoldings.brokerCash.length > 0 && (
+                            <WealthCategoryCard
+                                title="Broker Cash & Wallets"
+                                type="BROKER_CASH"
+                                icon={<Wallet size={18} className="text-primary" />}
+                                holdings={groupedHoldings.brokerCash}
+                                portfolioShare={totalWealth > 0 ? (groupedHoldings.brokerCash.reduce((s, h) => s + h.current_value, 0) / totalWealth) * 100 : 0}
                                 showSensitive={showSensitive}
                                 onHoldingClick={fetchHoldingDetails}
                                 loadingHoldingId={loadingHoldingId}
@@ -691,6 +714,7 @@ const Wealth: React.FC = () => {
                     isOpen={!!selectedHolding}
                     onClose={() => setSelectedHolding(null)}
                     holding={selectedHolding}
+                    wallets={groupedHoldings.brokerCash}
                     onUpdated={fetchHoldingsAndUnassigned}
                 />
             </div>

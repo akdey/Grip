@@ -13,6 +13,8 @@ class AssetType(str, Enum):
     SIP = "SIP"
     MUTUAL_FUND = "MUTUAL_FUND"
     STOCK = "STOCK"
+    ETF = "ETF"
+    BROKER_CASH = "BROKER_CASH"
     FD = "FD"
     RD = "RD"
     PF = "PF"

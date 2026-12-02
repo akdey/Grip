@@ -141,20 +141,39 @@ async def batch_map_recurring(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-@router.get("/sync-prices")
+@router.get("/sync-prices", response_model=schemas.SyncPricesResponse)
 async def trigger_price_sync(
-    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     service: WealthService = Depends()
 ):
-    # Retrieve all holdings for user and refresh their prices
-    # We can do this in background
-    async def _sync_job():
-        # TODO: Implement bulk sync in service
-        pass 
-    
-    # Placeholder for now
-    return {"message": "Sync triggered"}
+    return await service.sync_user_prices(current_user.id)
+
+
+@router.post("/holdings/{holding_id}/trade", response_model=schemas.TradeResponse)
+async def record_trade(
+    holding_id: UUID,
+    payload: schemas.TradeCreateRequest,
+    current_user: User = Depends(get_current_user),
+    service: WealthService = Depends()
+):
+    """Record an exact BUY/SELL trade for a Stock/ETF holding (with optional Broker Wallet sync)."""
+    try:
+        return await service.record_trade(current_user.id, holding_id, payload)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/wallet-transfer", response_model=schemas.WalletTransferResponse)
+async def link_wallet_transfer(
+    payload: schemas.WalletTransferRequest,
+    current_user: User = Depends(get_current_user),
+    service: WealthService = Depends()
+):
+    """Link a bank Transfer transaction (deposit or withdrawal/refund) to a BROKER_CASH wallet."""
+    try:
+        return await service.link_wallet_transfer(current_user.id, payload)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @router.post("/import-cams", response_model=schemas.CAMSImportResponse)
 async def import_cams_statement(

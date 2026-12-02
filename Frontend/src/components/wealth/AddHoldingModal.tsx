@@ -193,11 +193,22 @@ export const AddHoldingModal: React.FC<AddHoldingModalProps> = ({ isOpen, onClos
                                     <label className="block text-xs font-medium text-text-muted mb-1">Type</label>
                                     <select
                                         value={formData.asset_type}
-                                        onChange={e => setFormData({ ...formData, asset_type: e.target.value })}
+                                        onChange={e => {
+                                            const nextType = e.target.value;
+                                            const nextSource =
+                                                nextType === 'STOCK' || nextType === 'ETF'
+                                                    ? 'YFINANCE'
+                                                    : nextType === 'MUTUAL_FUND'
+                                                        ? 'MFAPI'
+                                                        : 'MANUAL';
+                                            setFormData({ ...formData, asset_type: nextType, api_source: nextSource });
+                                        }}
                                         className="w-full bg-surface-subtle border border-border-subtle rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-border-default text-primary appearance-none cursor-pointer"
                                     >
                                         <option value="MUTUAL_FUND" className="bg-surface text-primary">Mutual Fund / SIP</option>
                                         <option value="STOCK" className="bg-surface text-primary">Stock</option>
+                                        <option value="ETF" className="bg-surface text-primary">ETF</option>
+                                        <option value="BROKER_CASH" className="bg-surface text-primary">Broker Wallet (Cash)</option>
                                         <option value="FD" className="bg-surface text-primary">Fixed Deposit (FD)</option>
                                         <option value="RD" className="bg-surface text-primary">Recurring Deposit (RD)</option>
                                         <option value="APY" className="bg-surface text-primary">Atal Pension Yojana (APY)</option>
