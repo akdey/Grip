@@ -294,22 +294,30 @@ class WealthService:
         await self.db.commit()
         await self.db.refresh(holding)
         
-        # If user provided existing holdings data, create synthetic snapshots
-        if current_units and total_invested and start_date:
+        # Create opening snapshot so recalculate_holding_history & record_trade have a baseline
+        if holding.asset_type == AssetType.BROKER_CASH and (holding.current_value or 0) > 0:
+            opening_cash = float(holding.current_value)
+            self.db.add(InvestmentSnapshot(
+                holding_id=holding.id,
+                user_id=user_id,
+                captured_at=start_date or date.today(),
+                units_held=opening_cash,
+                price_per_unit=1.0,
+                total_value=opening_cash,
+                amount_invested_delta=opening_cash,
+                extra_data={"source": "OPENING_BALANCE"},
+            ))
+            await self.db.commit()
+            await self.db.refresh(holding)
+        elif current_units and total_invested:
             await self._create_synthetic_snapshots(
                 holding=holding,
                 current_units=current_units,
                 total_invested=total_invested,
-                start_date=start_date,
-                investment_type=investment_type or 'SIP'
+                start_date=start_date or date.today(),
+                investment_type=investment_type or 'LUMPSUM'
             )
-            
-            # Calculate XIRR from synthetic data
-            try:
-                holding.xirr = await self.calculate_xirr(holding.id)
-            except:
-                logger.warning(f"Could not calculate XIRR for holding {holding.id}")
-            
+            await self.recalculate_holding_history(holding.id)
             await self.db.commit()
             await self.db.refresh(holding)
         

@@ -226,6 +226,12 @@ const Wealth: React.FC = () => {
                 value: groupedHoldings.goldAndOther.reduce((s, h) => s + h.current_value, 0),
                 bgClass: 'bg-neutral-700', // Deep slate
             },
+            {
+                id: 'ALL' as AssetClassKey,
+                label: 'Broker Cash',
+                value: groupedHoldings.brokerCash.reduce((s, h) => s + h.current_value, 0),
+                bgClass: 'bg-emerald-500/60',
+            },
         ];
 
         return segments
