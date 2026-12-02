@@ -1,23 +1,23 @@
 # Graph Report - Grip  (2026-12-02)
 
 ## Corpus Check
-- 214 files · ~173,303 words
+- 214 files · ~173,333 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 30 file(s) not represented in the graph (top: .xml 10, (none) 9, .example 3)
 
 ## Summary
-- 1999 nodes · 5468 edges · 141 communities (80 shown, 61 thin omitted)
+- 1999 nodes · 5468 edges · 137 communities (74 shown, 63 thin omitted)
 - Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 346 edges (avg confidence: 0.93)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d57d3e00`
+- Built from commit: `c4737a93`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - More.tsx
-- start_scheduler
+- .link_wallet_transfer
 - CreditCardService
 - Dashboard.tsx
 - typing
@@ -26,9 +26,9 @@
 - Transaction
 - Transactions.tsx
 - OfflineGame.tsx
-- get_current_user
+- anomaly/router.py
 - App.tsx
-- sqlalchemy_ext_asyncio
+- webauthn_service.py
 - wealth/schemas.py
 - NotificationService
 - GoalService
@@ -38,17 +38,15 @@
 - User
 - BillsPage.tsx
 - portfolio_statement.py
-- categories/schemas.py
+- update_holding
 - haptics.ts
 - AnomalyService
-- transactions/schemas.py
-- finance_utils.py
+- .get_holding_investment_history
 - WealthService
 - Loader
 - .calculate_xirr
 - AssistantService
 - get_spend_trends
-- get_current_user
 - SettleUp.tsx
 - Apple Design
 - app/main.py
@@ -57,18 +55,16 @@
 - compilerOptions
 - LocalLLMEngine
 - compilerOptions
-- sync/service.py
+- get_llm_service
 - wealth/router.py
 - WealthService
 - analytics/service.py
 - AsyncSession
 - export_portfolio_statement
-- UUID
 - .train_and_forecast_next_month
 - get_sync_history
 - ✨ Key Features
 - devDependencies
-- InvestmentHolding
 - GripRadar.tsx
 - Colors
 - eslint.config.js
@@ -76,7 +72,7 @@
 - Key Endpoints
 - ExampleInstrumentedTest.java
 - Assistant.tsx
-- email.py
+- FastAPI
 - auth/schemas.py
 - GRIP
 - Improve UI
@@ -90,7 +86,6 @@
 - .import_cams_statement
 - Color usage
 - Palette generation
-- get_financial_forecast
 - vite.config.ts
 - ⚡ Quick Start
 - 🌟 What Makes Grip Different
@@ -131,47 +126,47 @@
 ## Surprising Connections (you probably didn't know these)
 - `🔐 Security Measures` --references--> `PIISanitizingFormatter`  [INFERRED]
   README.md → Backend/app/core/logging_config.py
-- `TransactionService` --uses--> `WealthService`  [INFERRED]
-  Backend/app/features/transactions/service.py → Backend/app/features/wealth/service.py
-- `analyze_sip_date_performance()` --uses--> `WealthService`  [INFERRED]
-  Backend/app/features/wealth/router.py → Backend/app/features/wealth/service.py
-- `auto_detect_portfolio()` --uses--> `WealthService`  [INFERRED]
-  Backend/app/features/wealth/router.py → Backend/app/features/wealth/service.py
-- `batch_map_recurring()` --uses--> `WealthService`  [INFERRED]
-  Backend/app/features/wealth/router.py → Backend/app/features/wealth/service.py
+- `get_burden_calculation()` --uses--> `AnalyticsService`  [INFERRED]
+  Backend/app/features/analytics/router.py → Backend/app/features/analytics/service.py
+- `get_category_trends()` --uses--> `AnalyticsService`  [INFERRED]
+  Backend/app/features/analytics/router.py → Backend/app/features/analytics/service.py
+- `get_monthly_summary()` --uses--> `AnalyticsService`  [INFERRED]
+  Backend/app/features/analytics/router.py → Backend/app/features/analytics/service.py
+- `get_safe_to_spend()` --uses--> `AnalyticsService`  [INFERRED]
+  Backend/app/features/analytics/router.py → Backend/app/features/analytics/service.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (141 total, 61 thin omitted)
+## Communities (137 total, 63 thin omitted)
 
 ### Community 0 - "More.tsx"
 Cohesion: 0.10
 Nodes (35): Sidebar(), SyncTrendChart(), Button(), ButtonProps, Card(), CardProps, ColorSelectorProps, PRESET_COLORS (+27 more)
 
-### Community 1 - "start_scheduler"
-Cohesion: 0.33
-Nodes (3): run_inactivity_contingency_check(), run_weekly_insights(), start_scheduler()
-
 ### Community 2 - "CreditCardService"
-Cohesion: 0.08
-Nodes (15): create_credit_card(), deactivate_credit_card(), get_billing_cycle_info(), get_credit_card(), update_credit_card(), CardGraceEvaluation, CreditCardBase, CreditCardCreate (+7 more)
+Cohesion: 0.06
+Nodes (24): run_surety_reminders(), CreditCard, create_credit_card(), deactivate_credit_card(), get_billing_cycle_info(), get_card_exposure(), get_credit_card(), get_grace_period_optimizer() (+16 more)
 
 ### Community 3 - "Dashboard.tsx"
 Cohesion: 0.06
 Nodes (58): CategoryTrendEvolution(), CategoryTrendEvolutionProps, PALETTE, MonthlyExpenseCalendar(), MonthlyExpenseCalendarProps, SpendTrendChart(), SpendTrendChartProps, AIForecast (+50 more)
 
 ### Community 4 - "typing"
-Cohesion: 0.16
-Nodes (12): Base, run_settle_up_email_reminders(), AnomalyFlag, PasskeyCredential, Category, SubCategory, SettleUpEntry, SettleUpPeerContact (+4 more)
+Cohesion: 0.20
+Nodes (7): Base, BillExclusion, Category, SubCategory, SettleUpEntry, MerchantMapping, TransactionStatus
 
 ### Community 5 - "User"
-Cohesion: 0.09
-Nodes (33): send_otp_email(), create_access_token(), get_password_hash(), verify_password(), BiometricsAssertionPayload, BiometricsLoginOptionsPayload, BiometricsLoginVerifyPayload, BiometricsRegisterVerifyPayload (+25 more)
+Cohesion: 0.12
+Nodes (26): send_otp_email(), create_access_token(), get_password_hash(), verify_password(), BiometricsAssertionPayload, BiometricsLoginOptionsPayload, BiometricsLoginVerifyPayload, BiometricsRegisterVerifyPayload (+18 more)
 
 ### Community 6 - "SettleUpService"
 Cohesion: 0.07
-Nodes (15): PeerBalance, Config, PeerContactOut, Config, PeerContactUpdate, Config, SendEmailReminderRequest, SendEmailReminderResponse (+7 more)
+Nodes (18): run_settle_up_email_reminders(), SettleUpPeerContact, PeerBalance, Config, PeerContactOut, Config, PeerContactUpdate, Config (+10 more)
+
+### Community 7 - "Transaction"
+Cohesion: 0.05
+Nodes (40): CategoryBase, CategoryCreate, CategoryResponse, Config, CategoryUpdate, SubCategoryBase, SubCategoryCreate, SubCategoryResponse (+32 more)
 
 ### Community 8 - "Transactions.tsx"
 Cohesion: 0.10
@@ -181,45 +176,41 @@ Nodes (40): SliceState, SplitTransactionModal(), SplitTransactionModalProps, Cal
 Cohesion: 0.09
 Nodes (23): Footer(), FooterProps, Layout(), DockItem(), NAV_ITEMS, Navbar(), NavItem, ErrorBoundary (+15 more)
 
-### Community 10 - "get_current_user"
-Cohesion: 0.14
-Nodes (12): dismiss_all_flags(), get_current_user(), create_category(), create_sub_category(), delete_category(), delete_sub_category(), get_categories(), update_category() (+4 more)
+### Community 10 - "anomaly/router.py"
+Cohesion: 0.20
+Nodes (7): dismiss_all_flags(), dismiss_flag(), get_anomaly_flags(), scan_anomalies(), AnomalyFlagResponse, AnomalyListResponse, AnomalyScanResponse
 
 ### Community 11 - "App.tsx"
 Cohesion: 0.09
 Nodes (33): AddEntry, Analytics, AnomalyRadar, App(), Assistant, Bills, CardOptimizer, Categories (+25 more)
 
-### Community 12 - "sqlalchemy_ext_asyncio"
+### Community 12 - "webauthn_service.py"
 Cohesion: 0.19
-Nodes (5): AnomalyFlagResponse, AnomalyListResponse, AnomalyScanResponse, AssistantQueryRequest, AssistantQueryResponse
+Nodes (8): PasskeyCredential, _cleanup_challenges(), get_rp_info(), _is_localhost_allowed(), _is_trusted_origin(), pop_challenge(), store_challenge(), WebAuthnService
 
 ### Community 13 - "wealth/schemas.py"
 Cohesion: 0.08
-Nodes (37): AssetType, AutoDetectResponse, BatchMapRecurringRequest, BatchMapResponse, CAMSImportResponse, CAMSTransaction, ForecastPoint, ForecastRequest (+29 more)
+Nodes (34): AssetType, AutoDetectResponse, BatchMapRecurringRequest, BatchMapResponse, CAMSImportResponse, CAMSTransaction, ForecastPoint, ForecastRequest (+26 more)
 
 ### Community 14 - "NotificationService"
-Cohesion: 0.14
-Nodes (4): send_email(), run_lifestyle_insights(), run_surety_reminders(), NotificationService
+Cohesion: 0.07
+Nodes (9): send_email(), run_lifestyle_insights(), run_weekly_insights(), generate_transactions_excel(), NotificationService, EmailAttachment, EmailRequest, read_root() (+1 more)
 
 ### Community 15 - "GoalService"
-Cohesion: 0.13
-Nodes (12): Goal, check_goal_feasibility(), create_goal(), delete_goal(), get_my_goals(), FeasibilityCheck, GoalBase, GoalCreate (+4 more)
+Cohesion: 0.11
+Nodes (13): Goal, check_goal_feasibility(), create_goal(), delete_goal(), get_my_goals(), FeasibilityCheck, GoalBase, GoalCreate (+5 more)
 
 ### Community 16 - "bills/router.py"
-Cohesion: 0.19
-Nodes (10): get_db(), create_bill(), create_exclusion(), delete_bill(), get_bill(), get_upcoming_bills(), list_bills(), list_sureties() (+2 more)
-
-### Community 17 - "BillService"
-Cohesion: 0.11
-Nodes (11): Bill, BillExclusion, BillBase, BillCreate, BillResponse, Config, BillUpdate, MarkPaidRequest (+3 more)
+Cohesion: 0.14
+Nodes (18): get_db(), create_bill(), create_exclusion(), delete_bill(), get_bill(), get_upcoming_bills(), list_bills(), list_sureties() (+10 more)
 
 ### Community 18 - "UUID"
-Cohesion: 0.11
-Nodes (3): run_db_maintenance(), run_gmail_sync(), SyncService
+Cohesion: 0.09
+Nodes (7): run_daily_anomaly_scan(), run_db_maintenance(), run_gmail_sync(), run_inactivity_contingency_check(), start_scheduler(), SyncLog, SyncService
 
 ### Community 19 - "User"
-Cohesion: 0.26
-Nodes (11): User, create_ledger_entry(), delete_settle_up_entry(), get_all_contacts(), get_peer_balances(), get_peer_contact(), get_peer_history(), send_email_reminder() (+3 more)
+Cohesion: 0.15
+Nodes (18): get_current_user(), User, create_category(), create_sub_category(), delete_category(), delete_sub_category(), get_categories(), update_category() (+10 more)
 
 ### Community 20 - "BillsPage.tsx"
 Cohesion: 0.12
@@ -227,27 +218,11 @@ Nodes (25): BILL_CATEGORIES, BillsPage(), getCategoryMeta(), TabFilter, Bill, Su
 
 ### Community 21 - "portfolio_statement.py"
 Cohesion: 0.11
-Nodes (7): auto_fit_columns(), build_banner(), generate_portfolio_statement_workbook(), get_type_str(), generate_csv_export(), generate_portfolio_statement_excel(), generate_transactions_excel()
-
-### Community 22 - "categories/schemas.py"
-Cohesion: 0.27
-Nodes (10): CategoryBase, CategoryCreate, CategoryResponse, Config, CategoryUpdate, SubCategoryBase, SubCategoryCreate, SubCategoryResponse (+2 more)
+Nodes (6): auto_fit_columns(), build_banner(), generate_portfolio_statement_workbook(), get_type_str(), generate_csv_export(), AssetType
 
 ### Community 23 - "haptics.ts"
 Cohesion: 0.07
 Nodes (50): PasswordVerifyModal(), PasswordVerifyModalProps, AddHoldingModal(), AddHoldingModalProps, HoldingDetailsModal(), HoldingDetailsModalProps, InvestmentSimulatorModal(), InvestmentSimulatorModalProps (+42 more)
-
-### Community 24 - "AnomalyService"
-Cohesion: 0.09
-Nodes (5): run_daily_anomaly_scan(), dismiss_flag(), get_anomaly_flags(), scan_anomalies(), AnomalyService
-
-### Community 25 - "transactions/schemas.py"
-Cohesion: 0.18
-Nodes (15): CategoriesResponse, ManualTransactionCreate, Config, TagSummary, TransactionBase, Config, TransactionCreate, TransactionResponse (+7 more)
-
-### Community 26 - "finance_utils.py"
-Cohesion: 0.12
-Nodes (11): CreditCard, classify_transaction(), get_billing_cycle_dates(), get_current_date(), get_month_date_range(), get_previous_month_date_range(), get_year_date_range(), TransactionBehavior (+3 more)
 
 ### Community 28 - "Loader"
 Cohesion: 0.18
@@ -256,10 +231,6 @@ Nodes (19): GripFistMark(), Loader(), LoaderProps, CreditCardDetailsPage(), Cred
 ### Community 31 - "get_spend_trends"
 Cohesion: 0.23
 Nodes (6): get_burden_calculation(), get_category_trends(), get_monthly_summary(), get_safe_to_spend(), get_spend_trends(), get_variance_analysis()
-
-### Community 32 - "get_current_user"
-Cohesion: 0.22
-Nodes (12): create_manual_transaction(), delete_transaction(), get_all_transactions(), get_categories(), get_pending_transactions(), get_split_group(), get_tags_summary(), get_transaction() (+4 more)
 
 ### Community 33 - "SettleUp.tsx"
 Cohesion: 0.18
@@ -270,8 +241,8 @@ Cohesion: 0.09
 Nodes (21): 10. Gesture design details (the "feel" checklist), 11. Frame-level smoothness, 12. Materials & depth — translucency conveys hierarchy, 13. Multimodal feedback — motion + sound + haptics, 14. Reduced motion & accessibility, 15. Typography — optical sizing, tracking, leading, 16. Design foundations — the eight principles, 17. Process (+13 more)
 
 ### Community 35 - "app/main.py"
-Cohesion: 0.08
-Nodes (7): get_settings(), Settings, PIISanitizingFormatter, setup_logging(), AuthenticationMiddleware, SyncLog, clean_pycache()
+Cohesion: 0.07
+Nodes (9): get_settings(), Settings, PIISanitizingFormatter, setup_logging(), AuthenticationMiddleware, privacy_policy(), root(), terms_of_service() (+1 more)
 
 ### Community 36 - "dependencies"
 Cohesion: 0.10
@@ -289,32 +260,36 @@ Nodes (21): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, jsx
 Cohesion: 0.10
 Nodes (19): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib, module, moduleDetection, moduleResolution, noEmit (+11 more)
 
-### Community 41 - "sync/service.py"
-Cohesion: 0.09
-Nodes (9): get_llm_service(), LLMService, generate(), GenerateRequest, GenerateResponse, get_sanitizer_service(), SanitizerService, lifespan() (+1 more)
+### Community 41 - "get_llm_service"
+Cohesion: 0.11
+Nodes (4): get_llm_service(), LLMService, lifespan(), _warmup_llm()
 
 ### Community 42 - "wealth/router.py"
-Cohesion: 0.13
-Nodes (20): analyze_sip_date_performance(), auto_detect_portfolio(), batch_map_recurring(), create_holding(), delete_holding(), get_forecast(), get_holding_details(), get_holding_investment_history() (+12 more)
+Cohesion: 0.16
+Nodes (16): analyze_sip_date_performance(), auto_detect_portfolio(), batch_map_recurring(), create_holding(), delete_holding(), get_forecast(), get_holding_details(), get_holding_investment_history() (+8 more)
 
 ### Community 43 - "WealthService"
 Cohesion: 0.10
-Nodes (3): run_daily_price_sync(), InvestmentSnapshot, WealthService
+Nodes (4): run_daily_price_sync(), InvestmentHolding, InvestmentSnapshot, TaxEngine
 
 ### Community 45 - "analytics/service.py"
-Cohesion: 0.08
-Nodes (24): run_monthly_report(), AccrualBurnSummary, AssetMovement, CardExposureItem, CardExposureSummary, CategoryTrendMonth, CategoryTrendsResponse, CategoryVariance (+16 more)
+Cohesion: 0.07
+Nodes (30): run_monthly_report(), AccrualBurnSummary, AssetMovement, CardExposureItem, CardExposureSummary, CategoryTrendMonth, CategoryTrendsResponse, CategoryVariance (+22 more)
 
 ### Community 46 - "AsyncSession"
-Cohesion: 0.23
-Nodes (6): get_category_daily_expenses(), get_category_expenses_history(), get_daily_expenses(), get_discretionary_daily_expenses(), get_monthly_category_breakdown(), get_raw_transactions_for_forecasting()
+Cohesion: 0.18
+Nodes (9): get_financial_forecast(), get_investments_dashboard(), get_liquidity_dashboard(), get_category_daily_expenses(), get_category_expenses_history(), get_daily_expenses(), get_discretionary_daily_expenses(), get_monthly_category_breakdown() (+1 more)
+
+### Community 47 - "export_portfolio_statement"
+Cohesion: 0.28
+Nodes (3): export_portfolio_statement(), export_transactions_csv(), generate_portfolio_statement_excel()
 
 ### Community 49 - ".train_and_forecast_next_month"
 Cohesion: 0.13
 Nodes (5): CategoryForecast, ForecastResponse, ForecastingService, is_recurring(), LightGBMForecaster
 
 ### Community 50 - "get_sync_history"
-Cohesion: 0.17
+Cohesion: 0.19
 Nodes (9): disconnect_gmail(), get_google_flow(), get_sync_history(), get_sync_status(), get_sync_trends(), google_auth(), google_callback(), manual_sync() (+1 more)
 
 ### Community 51 - "✨ Key Features"
@@ -324,10 +299,6 @@ Nodes (16): 📊 Advanced Analytics, 🏷️ Advanced Organization & Metadata, �
 ### Community 52 - "devDependencies"
 Cohesion: 0.12
 Nodes (17): devDependencies, autoprefixer@^10.4.23, postcss@^8.5.6, @resvg/resvg-js@^2.6.2, tailwindcss@^4.1.18, @types/node@^24.10.1, @types/react@^19.2.5, @types/react-dom@^19.2.3 (+9 more)
-
-### Community 56 - "InvestmentHolding"
-Cohesion: 0.20
-Nodes (4): InvestmentHolding, update_holding(), InvestmentHoldingUpdate, TaxEngine
 
 ### Community 57 - "GripRadar.tsx"
 Cohesion: 0.27
@@ -353,9 +324,9 @@ Nodes (13): Analytics, 🔌 API Documentation, Authentication, Export, Financial
 Cohesion: 0.30
 Nodes (9): useAssistantQuery(), AssistantQueryRequest, AssistantQueryResponse, AssistantQueryResultItem, ChatMessage, Assistant(), formatTime(), SUGGESTIONS (+1 more)
 
-### Community 65 - "email.py"
-Cohesion: 0.17
-Nodes (4): EmailAttachment, EmailRequest, read_root(), send_email()
+### Community 65 - "FastAPI"
+Cohesion: 0.24
+Nodes (5): AssistantQueryRequest, AssistantQueryResponse, generate(), GenerateRequest, GenerateResponse
 
 ### Community 66 - "auth/schemas.py"
 Cohesion: 0.29
@@ -385,6 +356,10 @@ Nodes (9): Antigravity UI & Motion Design Expert, 📐 Design Principles (The "A
 Cohesion: 0.22
 Nodes (8): 1. Trigger Conditions, 2. Sections in `README.md` to Check & Update, 3. Strict Rules & Anti-Patterns, A. Key USPs & Feature Highlights (`## 🌟 What Makes Grip Different` / `## ✨ Key Features`), B. Pipeline Diagrams (`## 🚀 How It Works`), C. Technology Stack (`## 🛠️ Technology Stack`), D. Environment Configuration (`## ⚡ Quick Start` -> `Backend/.env`), README Updater & Documentation Sync Rule
 
+### Community 74 - "wealth/service.py"
+Cohesion: 0.15
+Nodes (3): get_sanitizer_service(), SanitizerService, InvestmentMappingRule
+
 ### Community 76 - "interface"
 Cohesion: 0.25
 Nodes (7): interface, default_prompt, display_name, short_description, policy, allow_implicit_invocation, products
@@ -396,10 +371,6 @@ Nodes (7): Color across cultures, Color usage, Gradients, Light, dark and increa
 ### Community 80 - "Palette generation"
 Cohesion: 0.29
 Nodes (7): Choosing the switching mechanism, Dark mode, Palette generation, Several hues at once, Start from the brand color, Use a color library, What a correct ramp looks like
-
-### Community 81 - "get_financial_forecast"
-Cohesion: 0.60
-Nodes (3): get_financial_forecast(), get_investments_dashboard(), get_liquidity_dashboard()
 
 ### Community 82 - "vite.config.ts"
 Cohesion: 0.29
@@ -467,14 +438,14 @@ Nodes (4): 📧 Email Connection Modes, 🛠️ Environment & Security Configura
 
 ## Knowledge Gaps
 - **1 isolated node(s):** `Grip`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 743 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **61 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 745 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **63 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `User` connect `User` to `start_scheduler`, `CreditCardService`, `typing`, `User`, `get_current_user`, `sqlalchemy_ext_asyncio`, `NotificationService`, `GoalService`, `bills/router.py`, `UUID`, `portfolio_statement.py`, `AnomalyService`, `get_spend_trends`, `get_current_user`, `app/main.py`, `sync/service.py`, `wealth/router.py`, `analytics/service.py`, `AsyncSession`, `export_portfolio_statement`, `get_sync_history`, `get_financial_forecast`?**
-  _High betweenness centrality (0.048) - this node is a cross-community bridge._
+- **Why does `GRIP` connect `GRIP` to `🚀 Deployment`, `🔒 Privacy & Data Handling`, `🛠️ Environment & Security Configuration`, `🛠️ Technology Stack`, `✨ Key Features`, `⚡ Quick Start`, `🌟 What Makes Grip Different`, `Key Endpoints`?**
+  _High betweenness centrality (0.061) - this node is a cross-community bridge._
 - **Are the 95 inferred relationships involving `User` (e.g. with `run_daily_anomaly_scan()` and `run_gmail_sync()`) actually correct?**
   _`User` has 95 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `Grip` to the rest of the system?**
@@ -482,8 +453,8 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `More.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.0975177304964539 - nodes in this community are weakly interconnected._
 - **Why does `PIISanitizingFormatter` connect `app/main.py` to `🛠️ Environment & Security Configuration`?**
-  _High betweenness centrality (0.047) - this node is a cross-community bridge._
+  _High betweenness centrality (0.061) - this node is a cross-community bridge._
 - **Are the 20 inferred relationships involving `WealthService` (e.g. with `TransactionService` and `analyze_sip_date_performance()`) actually correct?**
   _`WealthService` has 20 INFERRED edges - model-reasoned connections that need verification._
 - **Should `CreditCardService` be split into smaller, more focused modules?**
-  _Cohesion score 0.08490566037735849 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06254272043745727 - nodes in this community are weakly interconnected._
