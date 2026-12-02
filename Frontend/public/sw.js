@@ -1,4 +1,4 @@
-const CACHE_NAME = 'grip-pwa-v2';
+const CACHE_NAME = 'grip-pwa-v3';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -90,7 +90,7 @@ self.addEventListener('fetch', (event) => {
               cache.put(request, networkResponse);
             });
           }
-        }).catch(() => {});
+        }).catch(() => { });
         return cachedResponse;
       }
 

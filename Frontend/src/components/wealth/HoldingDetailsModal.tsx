@@ -94,7 +94,7 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
     // Process snapshots for chart with running cumulative invested amount
     const chartData = useMemo(() => {
         if (!currentHolding?.snapshots || currentHolding.snapshots.length === 0) return [];
-        const sorted = [...currentHolding.snapshots].sort((a: any, b: any) => 
+        const sorted = [...currentHolding.snapshots].sort((a: any, b: any) =>
             new Date(a.captured_at).getTime() - new Date(b.captured_at).getTime()
         );
         let cumInvested = 0;
@@ -111,14 +111,7 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
         });
     }, [currentHolding]);
 
-    if (!currentHolding) return null;
-
-    const isFixedIncome = ['FD', 'RD', 'FIXED_DEPOSIT', 'RECURRING_DEPOSIT'].includes(currentHolding?.asset_type?.toUpperCase());
-    const isMarketLinked = ['MUTUAL_FUND', 'STOCK', 'ETF', 'SIP', 'GOLD'].includes(currentHolding?.asset_type?.toUpperCase());
-    const isStockOrEtf = ['STOCK', 'ETF'].includes(currentHolding?.asset_type?.toUpperCase());
-    const hasSIPData = currentHolding.snapshots?.some((s: any) => s.is_sip);
-
-    // Trade form state for STOCK / ETF
+    // Trade form state for STOCK / ETF (must be declared before early return)
     const [tradeSide, setTradeSide] = useState<'BUY' | 'SELL'>('BUY');
     const [tradeDate, setTradeDate] = useState<string>(new Date().toISOString().split('T')[0]);
     const [tradeQty, setTradeQty] = useState<string>('');
@@ -127,6 +120,13 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
     const [tradeWalletId, setTradeWalletId] = useState<string>('');
     const [tradeNotes, setTradeNotes] = useState<string>('');
     const [submittingTrade, setSubmittingTrade] = useState(false);
+
+    if (!currentHolding) return null;
+
+    const isFixedIncome = ['FD', 'RD', 'FIXED_DEPOSIT', 'RECURRING_DEPOSIT'].includes(currentHolding?.asset_type?.toUpperCase());
+    const isMarketLinked = ['MUTUAL_FUND', 'STOCK', 'ETF', 'SIP', 'GOLD'].includes(currentHolding?.asset_type?.toUpperCase());
+    const isStockOrEtf = ['STOCK', 'ETF'].includes(currentHolding?.asset_type?.toUpperCase());
+    const hasSIPData = currentHolding.snapshots?.some((s: any) => s.is_sip);
 
     const handleRecordTrade = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -310,11 +310,10 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
                                             haptics.selection();
                                             setIsEditing(!isEditing);
                                         }}
-                                        className={`px-3 py-1.5 rounded-full border text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs active:scale-95 ${
-                                            isEditing 
-                                                ? 'badge-danger' 
+                                        className={`px-3 py-1.5 rounded-full border text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs active:scale-95 ${isEditing
+                                                ? 'badge-danger'
                                                 : 'bg-surface border-border-subtle hover:bg-surface-hover text-primary'
-                                        }`}
+                                            }`}
                                     >
                                         {isEditing ? <X size={13} /> : <Pencil size={13} />}
                                         <span>{isEditing ? 'Cancel' : 'Edit'}</span>
@@ -481,9 +480,8 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
                                             haptics.selection();
                                             setActiveTab('performance');
                                         }}
-                                        className={`relative flex-1 py-2 px-1 sm:px-3 rounded-xl text-xs font-semibold transition-all text-center select-none ${
-                                            activeTab === 'performance' ? 'text-primary font-bold' : 'text-text-muted hover:text-primary'
-                                        }`}
+                                        className={`relative flex-1 py-2 px-1 sm:px-3 rounded-xl text-xs font-semibold transition-all text-center select-none ${activeTab === 'performance' ? 'text-primary font-bold' : 'text-text-muted hover:text-primary'
+                                            }`}
                                     >
                                         {activeTab === 'performance' && (
                                             <motion.div
@@ -500,9 +498,8 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
                                             haptics.selection();
                                             setActiveTab('history');
                                         }}
-                                        className={`relative flex-1 py-2 px-1 sm:px-3 rounded-xl text-xs font-semibold transition-all text-center flex items-center justify-center gap-1.5 select-none ${
-                                            activeTab === 'history' ? 'text-primary font-bold' : 'text-text-muted hover:text-primary'
-                                        }`}
+                                        className={`relative flex-1 py-2 px-1 sm:px-3 rounded-xl text-xs font-semibold transition-all text-center flex items-center justify-center gap-1.5 select-none ${activeTab === 'history' ? 'text-primary font-bold' : 'text-text-muted hover:text-primary'
+                                            }`}
                                     >
                                         {activeTab === 'history' && (
                                             <motion.div
@@ -513,9 +510,8 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
                                         )}
                                         <span className="relative z-10 truncate">History</span>
                                         {history.length > 0 && (
-                                            <span className={`relative z-10 text-[10px] px-1.5 py-0.2 rounded-full font-bold tabular-nums ${
-                                                activeTab === 'history' ? 'bg-primary text-text-inverse' : 'bg-surface-subtle text-text-muted border border-border-subtle'
-                                            }`}>
+                                            <span className={`relative z-10 text-[10px] px-1.5 py-0.2 rounded-full font-bold tabular-nums ${activeTab === 'history' ? 'bg-primary text-text-inverse' : 'bg-surface-subtle text-text-muted border border-border-subtle'
+                                                }`}>
                                                 {history.length}
                                             </span>
                                         )}
@@ -527,9 +523,8 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
                                                 haptics.selection();
                                                 setActiveTab('trade');
                                             }}
-                                            className={`relative flex-1 py-2 px-1 sm:px-3 rounded-xl text-xs font-semibold transition-all text-center select-none ${
-                                                activeTab === 'trade' ? 'text-primary font-bold' : 'text-text-muted hover:text-primary'
-                                            }`}
+                                            className={`relative flex-1 py-2 px-1 sm:px-3 rounded-xl text-xs font-semibold transition-all text-center select-none ${activeTab === 'trade' ? 'text-primary font-bold' : 'text-text-muted hover:text-primary'
+                                                }`}
                                         >
                                             {activeTab === 'trade' && (
                                                 <motion.div
@@ -548,9 +543,8 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
                                                 haptics.selection();
                                                 setActiveTab('sip-analysis');
                                             }}
-                                            className={`relative flex-1 py-2 px-1 sm:px-3 rounded-xl text-xs font-semibold transition-all text-center select-none ${
-                                                activeTab === 'sip-analysis' ? 'text-primary font-bold' : 'text-text-muted hover:text-primary'
-                                            }`}
+                                            className={`relative flex-1 py-2 px-1 sm:px-3 rounded-xl text-xs font-semibold transition-all text-center select-none ${activeTab === 'sip-analysis' ? 'text-primary font-bold' : 'text-text-muted hover:text-primary'
+                                                }`}
                                         >
                                             {activeTab === 'sip-analysis' && (
                                                 <motion.div
@@ -726,11 +720,10 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
                                                         <button
                                                             onClick={handleSaveRecords}
                                                             disabled={savingRecords}
-                                                            className={`text-xs px-3 py-1 rounded-lg font-bold flex items-center gap-1.5 transition-all active:scale-95 shadow-sm ${
-                                                                recordsSavedSuccess
+                                                            className={`text-xs px-3 py-1 rounded-lg font-bold flex items-center gap-1.5 transition-all active:scale-95 shadow-sm ${recordsSavedSuccess
                                                                     ? 'bg-emerald-500 text-white'
                                                                     : 'bg-emerald-500 hover:bg-emerald-400 text-black'
-                                                            }`}
+                                                                }`}
                                                         >
                                                             {savingRecords ? (
                                                                 <Loader2 size={12} className="animate-spin" />
@@ -855,7 +848,7 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
                                             <div className="bg-surface-subtle rounded-2xl p-3.5 sm:p-4 border border-border-subtle">
                                                 <p className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">Units Accumulated</p>
                                                 <p className="text-base sm:text-xl font-bold mt-1 text-primary font-mono tabular-nums">
-                                                    {history[0]?.cumulative_units != null 
+                                                    {history[0]?.cumulative_units != null
                                                         ? Number(history[0].cumulative_units).toFixed(3)
                                                         : (currentHolding.current_units ? Number(currentHolding.current_units).toFixed(3) : 'N/A')}
                                                 </p>
@@ -935,9 +928,8 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
                                                                         <span className="text-sm font-semibold text-primary font-mono tabular-nums">
                                                                             {dateFormatted}
                                                                         </span>
-                                                                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold uppercase tracking-wider ${
-                                                                            item.investment_type === 'SIP' ? 'badge-success' : 'badge-neutral'
-                                                                        }`}>
+                                                                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold uppercase tracking-wider ${item.investment_type === 'SIP' ? 'badge-success' : 'badge-neutral'
+                                                                            }`}>
                                                                             {item.investment_type || 'Inflow'}
                                                                         </span>
                                                                         {item.transaction_id && (
@@ -980,9 +972,8 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
                                                                                     Val: ₹{Number(item.current_value_now).toLocaleString('en-IN')}
                                                                                 </span>
                                                                             )}
-                                                                            <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold font-mono tabular-nums ${
-                                                                                isGain ? 'badge-success' : 'badge-danger'
-                                                                            }`}>
+                                                                            <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold font-mono tabular-nums ${isGain ? 'badge-success' : 'badge-danger'
+                                                                                }`}>
                                                                                 {isGain ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
                                                                                 {isGain ? '+' : ''}{Number(item.gain_loss_percent).toFixed(1)}%
                                                                             </span>
@@ -1027,13 +1018,12 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
                                                     key={side}
                                                     type="button"
                                                     onClick={() => setTradeSide(side)}
-                                                    className={`py-2 rounded-lg text-xs font-bold transition-all ${
-                                                        tradeSide === side
+                                                    className={`py-2 rounded-lg text-xs font-bold transition-all ${tradeSide === side
                                                             ? side === 'BUY'
                                                                 ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                                                                 : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
                                                             : 'text-text-muted hover:text-primary'
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {side}
                                                 </button>
