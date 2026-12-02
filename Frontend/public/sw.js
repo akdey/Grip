@@ -1,4 +1,4 @@
-const CACHE_NAME = 'grip-pwa-v3';
+const CACHE_NAME = 'grip-pwa-v4';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',

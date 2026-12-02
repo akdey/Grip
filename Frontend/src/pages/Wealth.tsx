@@ -165,19 +165,17 @@ const Wealth: React.FC = () => {
     // Group holdings into clean asset classes
     const groupedHoldings = useMemo(() => {
         const stocks = filteredHoldings.filter(h => ['STOCK', 'ETF'].includes(h.asset_type));
-        const brokerCash = filteredHoldings.filter(h => h.asset_type === 'BROKER_CASH');
         const mutualFunds = filteredHoldings.filter(h => ['MUTUAL_FUND', 'SIP'].includes(h.asset_type));
         const recurringDeposits = filteredHoldings.filter(h => h.asset_type === 'RD');
         const fixedDeposits = filteredHoldings.filter(h => h.asset_type === 'FD');
         const govtPensions = filteredHoldings.filter(h => ['APY', 'PLI', 'PF', 'GRATUITY'].includes(h.asset_type));
         const goldAndOther = filteredHoldings.filter(h =>
             ['GOLD', 'REAL_ESTATE', 'OTHER'].includes(h.asset_type) ||
-            !['MUTUAL_FUND', 'SIP', 'STOCK', 'ETF', 'BROKER_CASH', 'RD', 'FD', 'APY', 'PLI', 'PF', 'GRATUITY'].includes(h.asset_type)
+            !['MUTUAL_FUND', 'SIP', 'STOCK', 'ETF', 'RD', 'FD', 'APY', 'PLI', 'PF', 'GRATUITY'].includes(h.asset_type)
         );
 
         return {
             stocks,
-            brokerCash,
             mutualFunds,
             recurringDeposits,
             fixedDeposits,
@@ -225,12 +223,6 @@ const Wealth: React.FC = () => {
                 label: 'Gold & Other',
                 value: groupedHoldings.goldAndOther.reduce((s, h) => s + h.current_value, 0),
                 bgClass: 'bg-neutral-700', // Deep slate
-            },
-            {
-                id: 'ALL' as AssetClassKey,
-                label: 'Broker Cash',
-                value: groupedHoldings.brokerCash.reduce((s, h) => s + h.current_value, 0),
-                bgClass: 'bg-emerald-500/60',
             },
         ];
 
@@ -616,20 +608,6 @@ const Wealth: React.FC = () => {
                             />
                         )}
 
-                        {/* 1b. Broker Cash / Liquidity */}
-                        {selectedClassFilter === 'ALL' && groupedHoldings.brokerCash.length > 0 && (
-                            <WealthCategoryCard
-                                title="Broker Cash & Wallets"
-                                type="BROKER_CASH"
-                                icon={<Wallet size={18} className="text-primary" />}
-                                holdings={groupedHoldings.brokerCash}
-                                portfolioShare={totalWealth > 0 ? (groupedHoldings.brokerCash.reduce((s, h) => s + h.current_value, 0) / totalWealth) * 100 : 0}
-                                showSensitive={showSensitive}
-                                onHoldingClick={fetchHoldingDetails}
-                                loadingHoldingId={loadingHoldingId}
-                            />
-                        )}
-
                         {/* 2. Mutual Funds & SIPs */}
                         {(selectedClassFilter === 'ALL' || selectedClassFilter === 'MUTUAL_FUND') && groupedHoldings.mutualFunds.length > 0 && (
                             <WealthCategoryCard
@@ -720,7 +698,6 @@ const Wealth: React.FC = () => {
                     isOpen={!!selectedHolding}
                     onClose={() => setSelectedHolding(null)}
                     holding={selectedHolding}
-                    wallets={groupedHoldings.brokerCash}
                     onUpdated={fetchHoldingsAndUnassigned}
                 />
             </div>

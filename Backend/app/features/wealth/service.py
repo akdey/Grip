@@ -295,21 +295,7 @@ class WealthService:
         await self.db.refresh(holding)
         
         # Create opening snapshot so recalculate_holding_history & record_trade have a baseline
-        if holding.asset_type == AssetType.BROKER_CASH and (holding.current_value or 0) > 0:
-            opening_cash = float(holding.current_value)
-            self.db.add(InvestmentSnapshot(
-                holding_id=holding.id,
-                user_id=user_id,
-                captured_at=start_date or date.today(),
-                units_held=opening_cash,
-                price_per_unit=1.0,
-                total_value=opening_cash,
-                amount_invested_delta=opening_cash,
-                extra_data={"source": "OPENING_BALANCE"},
-            ))
-            await self.db.commit()
-            await self.db.refresh(holding)
-        elif current_units and total_invested:
+        if current_units and total_invested:
             await self._create_synthetic_snapshots(
                 holding=holding,
                 current_units=current_units,
@@ -519,8 +505,8 @@ class WealthService:
              raise ValueError("No current stock price data")
 
     async def get_asset_price(self, holding: InvestmentHolding, target_date: Optional[date] = None) -> float:
-        if holding.asset_type in [AssetType.FD, AssetType.RD, AssetType.PF, AssetType.GRATUITY, AssetType.PLI, AssetType.APY, AssetType.BROKER_CASH, AssetType.OTHER]:
-            # Fixed income / Government / Broker cash logic
+        if holding.asset_type in [AssetType.FD, AssetType.RD, AssetType.PF, AssetType.GRATUITY, AssetType.PLI, AssetType.APY, AssetType.OTHER]:
+            # Fixed income / Government / Computed logic
             return 1.0 
 
         if not holding.ticker_symbol:
@@ -601,7 +587,7 @@ class WealthService:
 
         is_fixed_income = holding.asset_type in [
             AssetType.FD, AssetType.RD, AssetType.PF,
-            AssetType.GRATUITY, AssetType.PLI, AssetType.APY, AssetType.BROKER_CASH, AssetType.OTHER
+            AssetType.GRATUITY, AssetType.PLI, AssetType.APY, AssetType.OTHER
         ]
 
         if is_fixed_income:
@@ -708,19 +694,6 @@ class WealthService:
         )
         snapshots = (await self.db.execute(snapshots_stmt)).scalars().all()
         if not snapshots:
-            return
-
-        if holding.asset_type == AssetType.BROKER_CASH:
-            running_cash = 0.0
-            for snap in snapshots:
-                running_cash += float(snap.amount_invested_delta or 0.0)
-                snap.price_per_unit = 1.0
-                snap.units_held = running_cash
-                snap.total_value = running_cash
-            holding.current_value = round(running_cash, 2)
-            holding.total_invested = round(running_cash, 2)
-            holding.xirr = 0.0
-            holding.last_updated_at = datetime.now()
             return
 
         is_fixed_income = holding.asset_type in [
@@ -1291,19 +1264,12 @@ class WealthService:
         ).where(InvestmentMappingRule.user_id == user_id)
         rules = (await self.db.execute(rules_stmt)).all()
 
-        from sqlalchemy import or_
         stmt = (
             select(Transaction)
             .where(
                 and_(
                     Transaction.user_id == user_id,
-                    or_(
-                        Transaction.category.ilike("%invest%"),
-                        and_(
-                            Transaction.category == "Transfer",
-                            Transaction.sub_category.in_(["Broker Wallet Deposit", "Broker Wallet Withdrawal"])
-                        )
-                    )
+                    Transaction.category.ilike("%invest%")
                 )
             )
             .order_by(desc(Transaction.transaction_date))
@@ -1331,20 +1297,13 @@ class WealthService:
                     suggested_holding_name = h.name
                     break
 
-            # 2. Fallback: Match against active holding names (or BROKER_CASH for broker transfers)
+            # 2. Fallback: Match against active holding names
             if not suggested_holding_id:
-                if t.category == "Transfer" and t.sub_category in ("Broker Wallet Deposit", "Broker Wallet Withdrawal"):
-                    for h in holdings:
-                        if h.asset_type == AssetType.BROKER_CASH:
-                            suggested_holding_id = h.id
-                            suggested_holding_name = h.name
-                            break
-                if not suggested_holding_id:
-                    for name, h in holdings_by_name.items():
-                        if name in search_text:
-                            suggested_holding_id = h.id
-                            suggested_holding_name = h.name
-                            break
+                for name, h in holdings_by_name.items():
+                    if name in search_text:
+                        suggested_holding_id = h.id
+                        suggested_holding_name = h.name
+                        break
                         
             unassigned.append({
                 "id": t.id,
@@ -2305,7 +2264,7 @@ class WealthService:
             
         return None
 
-    # --- Trade Execution (Stocks / ETFs) & Broker Wallet ---
+    # --- Trade Execution (Stocks / ETFs) ---
 
     async def record_trade(
         self,
@@ -2313,12 +2272,11 @@ class WealthService:
         holding_id: uuid.UUID,
         req: schemas.TradeCreateRequest,
     ) -> schemas.TradeResponse:
-        """Record an exact Stock/ETF BUY or SELL trade and optionally update a BROKER_CASH wallet."""
+        """Record an exact Stock/ETF BUY or SELL trade."""
         holding = await self.db.get(InvestmentHolding, holding_id)
         if not holding or holding.user_id != user_id:
             raise ValueError("Holding not found")
 
-        # Determine current units held from latest snapshot
         latest_snap_stmt = (
             select(InvestmentSnapshot)
             .where(InvestmentSnapshot.holding_id == holding_id)
@@ -2330,11 +2288,9 @@ class WealthService:
 
         gross_amount = round(req.quantity * req.execution_price, 2)
         realized_pnl: Optional[float] = None
-        wallet_balance: Optional[float] = None
 
         if req.side == schemas.TradeSide.BUY:
             amount_delta = gross_amount
-            wallet_delta = -round(gross_amount + req.charges, 2)
             new_units = current_units + req.quantity
             extra = {
                 "side": "BUY",
@@ -2350,7 +2306,6 @@ class WealthService:
             avg_cost = (holding.total_invested / current_units) if current_units > 0 else 0.0
             realized_pnl = round(net_proceeds - (req.quantity * avg_cost), 2)
             amount_delta = -gross_amount
-            wallet_delta = net_proceeds
             new_units = max(0.0, current_units - req.quantity)
             extra = {
                 "side": "SELL",
@@ -2376,26 +2331,6 @@ class WealthService:
         )
         self.db.add(snap)
 
-        if req.wallet_holding_id:
-            wallet = await self.db.get(InvestmentHolding, req.wallet_holding_id)
-            if not wallet or wallet.user_id != user_id or wallet.asset_type != AssetType.BROKER_CASH:
-                raise ValueError("Invalid broker wallet holding")
-            wallet_snap = InvestmentSnapshot(
-                id=uuid.uuid4(),
-                holding_id=wallet.id,
-                user_id=user_id,
-                captured_at=req.trade_date,
-                units_held=wallet_delta,
-                price_per_unit=1.0,
-                total_value=wallet_delta,
-                amount_invested_delta=wallet_delta,
-                extra_data={"trade_holding_id": str(holding_id), "side": req.side.value},
-            )
-            self.db.add(wallet_snap)
-            await self.db.flush()
-            await self.recalculate_holding_history(wallet.id)
-            wallet_balance = wallet.current_value
-
         await self.db.flush()
         await self.recalculate_holding_history(holding_id)
         await self.db.commit()
@@ -2406,56 +2341,7 @@ class WealthService:
             holding=holding,
             snapshot=snap,
             realized_pnl=realized_pnl,
-            wallet_balance=wallet_balance,
         )
-
-    async def link_wallet_transfer(
-        self,
-        user_id: uuid.UUID,
-        req: schemas.WalletTransferRequest,
-    ) -> schemas.WalletTransferResponse:
-        """Link a bank Transfer transaction (deposit or withdrawal/refund) to a BROKER_CASH holding."""
-        txn = await self.db.get(Transaction, req.transaction_id)
-        if not txn or txn.user_id != user_id:
-            raise ValueError("Transaction not found")
-
-        wallet = await self.db.get(InvestmentHolding, req.wallet_holding_id)
-        if not wallet or wallet.user_id != user_id or wallet.asset_type != AssetType.BROKER_CASH:
-            raise ValueError("Invalid broker wallet holding")
-
-        existing_map = await self.db.get(InvestmentTransactionMapping, txn.id)
-        if existing_map:
-            raise ValueError("Transaction is already mapped")
-
-        # Bank debit (amount < 0) => +delta into wallet; Bank credit (amount > 0) => -delta out of wallet
-        delta = float(-txn.amount)
-        txn_date = txn.transaction_date or date.today()
-
-        mapping = InvestmentTransactionMapping(
-            transaction_id=txn.id,
-            holding_id=wallet.id,
-            user_id=user_id,
-        )
-        self.db.add(mapping)
-
-        snap = InvestmentSnapshot(
-            id=uuid.uuid4(),
-            holding_id=wallet.id,
-            user_id=user_id,
-            captured_at=txn_date,
-            units_held=delta,
-            price_per_unit=1.0,
-            total_value=delta,
-            amount_invested_delta=delta,
-            extra_data={"source": "BANK_TRANSFER", "transaction_id": str(txn.id)},
-        )
-        self.db.add(snap)
-        await self.db.flush()
-        await self.recalculate_holding_history(wallet.id)
-        await self.db.commit()
-        await self.db.refresh(wallet)
-
-        return schemas.WalletTransferResponse(wallet_holding=wallet, delta=delta)
 
     async def sync_user_prices(self, user_id: uuid.UUID) -> schemas.SyncPricesResponse:
         """Refresh current_value for all market-linked holdings using latest MFAPI / YFINANCE prices."""

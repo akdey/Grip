@@ -208,7 +208,6 @@ export const AddHoldingModal: React.FC<AddHoldingModalProps> = ({ isOpen, onClos
                                         <option value="MUTUAL_FUND" className="bg-surface text-primary">Mutual Fund / SIP</option>
                                         <option value="STOCK" className="bg-surface text-primary">Stock</option>
                                         <option value="ETF" className="bg-surface text-primary">ETF</option>
-                                        <option value="BROKER_CASH" className="bg-surface text-primary">Broker Wallet (Cash)</option>
                                         <option value="FD" className="bg-surface text-primary">Fixed Deposit (FD)</option>
                                         <option value="RD" className="bg-surface text-primary">Recurring Deposit (RD)</option>
                                         <option value="APY" className="bg-surface text-primary">Atal Pension Yojana (APY)</option>

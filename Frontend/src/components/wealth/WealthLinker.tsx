@@ -149,21 +149,12 @@ export const WealthLinker: React.FC<WealthLinkerProps> = ({ isOpen, onClose, hol
         if (!targetId) return;
         setLoading(true);
         try {
-            const targetHolding = holdingsList.find(h => h.id === holdingId);
-            if (targetHolding?.asset_type === 'BROKER_CASH') {
-                await api.post('/wealth/wallet-transfer', {
-                    transaction_id: targetId,
-                    wallet_holding_id: holdingId,
-                });
-                toast.success("Broker wallet balance updated");
-            } else {
-                await api.post('/wealth/map-transaction', {
-                    transaction_id: targetId,
-                    holding_id: holdingId,
-                    create_rule: false
-                });
-                toast.success("Transaction mapped to asset");
-            }
+            await api.post('/wealth/map-transaction', {
+                transaction_id: targetId,
+                holding_id: holdingId,
+                create_rule: false
+            });
+            toast.success("Transaction mapped to asset");
             onLinkSuccess();
             setTransactions(prev => prev.filter(t => t.id !== targetId));
             if (selectedTxn?.id === targetId) {

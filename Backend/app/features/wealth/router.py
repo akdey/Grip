@@ -156,22 +156,9 @@ async def record_trade(
     current_user: User = Depends(get_current_user),
     service: WealthService = Depends()
 ):
-    """Record an exact BUY/SELL trade for a Stock/ETF holding (with optional Broker Wallet sync)."""
+    """Record an exact BUY/SELL trade for a Stock/ETF holding."""
     try:
         return await service.record_trade(current_user.id, holding_id, payload)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
-
-@router.post("/wallet-transfer", response_model=schemas.WalletTransferResponse)
-async def link_wallet_transfer(
-    payload: schemas.WalletTransferRequest,
-    current_user: User = Depends(get_current_user),
-    service: WealthService = Depends()
-):
-    """Link a bank Transfer transaction (deposit or withdrawal/refund) to a BROKER_CASH wallet."""
-    try:
-        return await service.link_wallet_transfer(current_user.id, payload)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

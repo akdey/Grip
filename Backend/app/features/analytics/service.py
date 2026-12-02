@@ -552,8 +552,6 @@ class AnalyticsService:
         is_cc = Transaction.account_type == AccountType.CREDIT_CARD
         is_cc_payment = func.lower(Transaction.sub_category) == "credit card payment"
         is_transfer = Transaction.category == "Transfer"
-        is_broker_deposit = (Transaction.category == "Transfer") & (Transaction.sub_category == "Broker Wallet Deposit")
-        is_broker_withdrawal = (Transaction.category == "Transfer") & (Transaction.sub_category == "Broker Wallet Withdrawal")
         is_investment = (Transaction.category == "Investment") | Transaction.category.in_(
             select(Category.name).where(Category.type == "INVESTMENT")
         )
@@ -577,8 +575,7 @@ class AnalyticsService:
             else_=0
         )
         capital_outflow_case = case(
-            ((is_liquid & (is_investment | is_broker_deposit) & is_outflow), func.abs(Transaction.amount)),
-            ((is_liquid & is_broker_withdrawal & is_inflow), -Transaction.amount),
+            ((is_liquid & is_investment & is_outflow), func.abs(Transaction.amount)),
             else_=0
         )
         unsettled_credit_case = case(

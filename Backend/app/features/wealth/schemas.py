@@ -10,7 +10,6 @@ class AssetType(str, Enum):
     MUTUAL_FUND = "MUTUAL_FUND"
     STOCK = "STOCK"
     ETF = "ETF"
-    BROKER_CASH = "BROKER_CASH"
     FD = "FD"
     RD = "RD"
     PF = "PF"
@@ -286,7 +285,6 @@ class TradeCreateRequest(BaseModel):
     quantity: float = Field(..., gt=0)
     execution_price: float = Field(..., gt=0)
     charges: float = Field(0.0, ge=0)
-    wallet_holding_id: Optional[UUID] = None
     notes: Optional[str] = None
 
 
@@ -294,17 +292,6 @@ class TradeResponse(BaseModel):
     holding: InvestmentHoldingOut
     snapshot: InvestmentSnapshotOut
     realized_pnl: Optional[float] = None
-    wallet_balance: Optional[float] = None
-
-
-class WalletTransferRequest(BaseModel):
-    transaction_id: UUID
-    wallet_holding_id: UUID
-
-
-class WalletTransferResponse(BaseModel):
-    wallet_holding: InvestmentHoldingOut
-    delta: float
 
 
 class SyncPricesResponse(BaseModel):

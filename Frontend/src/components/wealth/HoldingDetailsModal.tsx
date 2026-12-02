@@ -12,11 +12,10 @@ interface HoldingDetailsModalProps {
     isOpen: boolean;
     onClose: () => void;
     holding: any;
-    wallets?: any[];
     onUpdated?: () => void;
 }
 
-export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen, onClose, holding, wallets = [], onUpdated }) => {
+export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen, onClose, holding, onUpdated }) => {
     const [activeTab, setActiveTab] = useState<'performance' | 'history' | 'trade' | 'sip-analysis'>('performance');
     const [currentHolding, setCurrentHolding] = useState<any>(holding);
     const [history, setHistory] = useState<any[]>([]);
@@ -117,7 +116,6 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
     const [tradeQty, setTradeQty] = useState<string>('');
     const [tradePrice, setTradePrice] = useState<string>('');
     const [tradeCharges, setTradeCharges] = useState<string>('0');
-    const [tradeWalletId, setTradeWalletId] = useState<string>('');
     const [tradeNotes, setTradeNotes] = useState<string>('');
     const [submittingTrade, setSubmittingTrade] = useState(false);
 
@@ -140,7 +138,6 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
                 quantity: parseFloat(tradeQty),
                 execution_price: parseFloat(tradePrice),
                 charges: parseFloat(tradeCharges || '0'),
-                wallet_holding_id: tradeWalletId || null,
                 notes: tradeNotes.trim() || null,
             });
             setCurrentHolding(res.data.holding);
@@ -1083,26 +1080,6 @@ export const HoldingDetailsModal: React.FC<HoldingDetailsModalProps> = ({ isOpen
                                                 />
                                             </div>
                                         </div>
-
-                                        {wallets.length > 0 && (
-                                            <div>
-                                                <label className="text-[11px] font-bold text-text-muted uppercase">
-                                                    {tradeSide === 'BUY' ? 'Deduct from Broker Wallet' : 'Credit to Broker Wallet'} (Optional)
-                                                </label>
-                                                <select
-                                                    value={tradeWalletId}
-                                                    onChange={e => setTradeWalletId(e.target.value)}
-                                                    className="w-full mt-1 px-3 py-2.5 rounded-xl bg-surface-subtle border border-border-subtle text-primary text-sm focus:outline-none focus:border-border-default"
-                                                >
-                                                    <option value="">None (Track asset only)</option>
-                                                    {wallets.map((w: any) => (
-                                                        <option key={w.id} value={w.id}>
-                                                            {w.name} ({formatCurrency(w.current_value)})
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                        )}
 
                                         <div>
                                             <label className="text-[11px] font-bold text-text-muted uppercase">Notes (Optional)</label>
